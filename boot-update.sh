@@ -2,6 +2,7 @@
 # Draait bij elke opstart op de achtergrond: wacht op internet en controleert op een update.
 # Met auto:true in config.js wordt de update ook meteen geïnstalleerd.
 DIR="$(cd "$(dirname "$0")" && pwd)"
+sh "$DIR/update-server.sh" >> /var/volatile/tmp/toon-pwa-update.log 2>&1
 LOG=/var/volatile/tmp/toon-pwa-update.log
 (
   sleep 60; i=0

@@ -36,10 +36,10 @@ section{display:none;padding:12px}section.on{display:block}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:8px 0 6px;font-size:12px;color:var(--mu);cursor:pointer}
 nav button span{display:block;font-size:22px}nav button.on{color:var(--ac);font-weight:500}
-#upd{background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 16px;font-size:14px}#upd a{color:var(--ac);margin-right:16px}#upd button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer}#upd code{background:#fff;padding:1px 4px;border-radius:3px}
+#upd{background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 16px;font-size:14px}#upd a{color:var(--ac);margin-right:16px}#upd button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer}#upd .go{background:var(--ac);color:#fff;border-radius:4px;padding:6px 12px;margin:6px 12px 0 0}#upd code{background:#fff;padding:1px 4px;border-radius:3px}
 </style></head><body>
 <header id="h">Thermostaat</header><div id="off" hidden>Toon niet bereikbaar</div>
-<div id="upd" hidden><b id="ut"></b><div>Voer <code>update.sh</code> uit op de Toon (SSH).</div><a id="ul" target="_blank" rel="noopener">Wat is nieuw</a><button onclick="skipU()">Later</button></div>
+<div id="upd" hidden><b id="ut"></b><div id="um">Tik op "Nu bijwerken" om te installeren.</div><button id="ub" class="go" onclick="doUpd()">Nu bijwerken</button><a id="ul" target="_blank" rel="noopener">Wat is nieuw</a><button onclick="skipU()">Later</button></div>
 <section id="s0" class="on"><div class="card big">
  <div class="flame" id="fl">🔥</div><div class="lbl">Huidige temperatuur</div><div class="cur" id="cur">–</div>
  <div class="row"><button class="rb" onclick="ct(-50)">−</button><div><div class="lbl">Ingesteld</div><div class="set" id="set">–</div></div><button class="rb" onclick="ct(50)">+</button></div>
@@ -86,7 +86,7 @@ async function tp(i){const p=plugs[i];p.on=!p.on;rP();
 async function load(){try{await[lT,lU,lP][cur]();$('#off').hidden=true}catch{$('#off').hidden=false}}
 const nv=v=>String(v).replace(/^v/i,'').trim().split('.').map(n=>parseInt(n)||0);
 const newer=(a,b)=>{a=nv(a);b=nv(b);for(let i=0;i<3;i++)if((a[i]||0)!=(b[i]||0))return(a[i]||0)>(b[i]||0);return false};
-async function upd(){try{const cv=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();
+async function upd(){try{const cv=window.CV=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();
  const L=await fetch('update.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
  if(L){localStorage.tpu_n=L.tag;localStorage.tpu_u=L.url}
  else if(CFG.repo&&!CFG.repo.startsWith('GEBRUIKER')&&Date.now()-(+localStorage.tpu_t||0)>CFG.checkHours*36e5){
@@ -95,6 +95,12 @@ async function upd(){try{const cv=(await(await fetch('version.txt',{cache:'no-st
  const n=localStorage.tpu_n;
  if(n&&newer(n,cv)&&localStorage.tpu_s!=n){$('#ut').textContent='Update beschikbaar: '+n+' (nu '+cv+')';$('#ul').href=localStorage.tpu_u;$('#upd').hidden=false}
  else $('#upd').hidden=true}catch{}}
+async function doUpd(){const b=$('#ub'),m=$('#um');b.disabled=true;m.textContent='Bijwerken…';
+ try{await fetch(location.protocol+'//'+location.hostname+':'+CFG.updPort+'/cgi-bin/update',{mode:'no-cors',cache:'no-store'})}
+ catch{m.innerHTML='Update-service draait niet. Voer <code>sh update-server.sh</code> uit op de Toon.';b.disabled=false;return}
+ for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,3000));
+  try{const v=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();if(v&&v!==window.CV){m.textContent='Klaar, opnieuw laden…';setTimeout(()=>location.reload(),800);return}}catch{}}
+ m.innerHTML='Niet gelukt. Bekijk <code>/var/volatile/tmp/toon-pwa-update.log</code> of voer <code>sh update.sh</code> uit.';b.disabled=false}
 function skipU(){try{localStorage.tpu_s=localStorage.tpu_n}catch{}$('#upd').hidden=true}
 load();upd();setInterval(()=>{if(!T.busy&&!document.hidden)load()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
