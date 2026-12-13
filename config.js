@@ -1,1 +1,1 @@
-window.CFG={api:'',repo:'GEBRUIKER/REPO',checkHours:6,auto:false};
+window.CFG={api:'',repo:'iTzaRicoo/pwa',checkHours:6,auto:false};
