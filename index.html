@@ -1,0 +1,102 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f26a1b"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Toon op Afstand</title>
+<style>
+:root{--ac:#f26a1b;--bg:#f2f2f2;--card:#fff;--tx:#333;--mu:#888;--ln:#e2e2e2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 Roboto,system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header{background:var(--ac);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;font-size:20px;font-weight:500;position:sticky;top:0;z-index:5}
+#off{background:#c62828;color:#fff;text-align:center;padding:6px;font-size:14px}
+section{display:none;padding:12px}section.on{display:block}
+.card{background:var(--card);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.2);padding:16px;margin-bottom:12px}
+.big{text-align:center;padding:24px 16px}
+.cur{font-size:64px;font-weight:300;line-height:1}
+.lbl{color:var(--mu);font-size:14px}
+.row{display:flex;align-items:center;justify-content:center;gap:24px;margin:20px 0 8px}
+.rb{width:56px;height:56px;border-radius:50%;border:2px solid var(--ac);background:#fff;color:var(--ac);font-size:32px;line-height:1;cursor:pointer}
+.rb:active{background:var(--ac);color:#fff}
+.set{font-size:32px;min-width:120px}
+.flame{font-size:22px;height:28px;margin-bottom:4px;opacity:0}.flame.on{opacity:1}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.m{background:#fff;border:1px solid var(--ln);border-radius:4px;padding:12px 2px;text-align:center;font-size:13px;cursor:pointer;color:var(--tx)}
+.m span{display:block;font-size:26px}
+.m.sel{border:2px solid var(--ac);color:var(--ac);font-weight:500}
+.m.lock::after{content:"🔒";font-size:11px}
+#info{text-align:center;margin-top:12px;color:var(--mu);font-size:14px}
+.blocks{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px}
+.blocks i{height:24px;border-radius:2px;background:#ededed}
+.val{font-size:40px;font-weight:300}.val small{font-size:16px;color:var(--mu)}
+.plug{display:flex;align-items:center;gap:12px}
+.plug .n{flex:1}.plug .n b{display:block;font-weight:500}
+.plug.nf{opacity:.45}
+.sw{width:52px;height:30px;border-radius:15px;background:#ccc;position:relative;border:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ac)}.sw.on::after{left:25px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 6px;font-size:12px;color:var(--mu);cursor:pointer}
+nav button span{display:block;font-size:22px}nav button.on{color:var(--ac);font-weight:500}
+#upd{background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 16px;font-size:14px}#upd a{color:var(--ac);margin-right:16px}#upd button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer}#upd code{background:#fff;padding:1px 4px;border-radius:3px}
+</style></head><body>
+<header id="h">Thermostaat</header><div id="off" hidden>Toon niet bereikbaar</div>
+<div id="upd" hidden><b id="ut"></b><div>Voer <code>update.sh</code> uit op de Toon (SSH).</div><a id="ul" target="_blank" rel="noopener">Wat is nieuw</a><button onclick="skipU()">Later</button></div>
+<section id="s0" class="on"><div class="card big">
+ <div class="flame" id="fl">🔥</div><div class="lbl">Huidige temperatuur</div><div class="cur" id="cur">–</div>
+ <div class="row"><button class="rb" onclick="ct(-50)">−</button><div><div class="lbl">Ingesteld</div><div class="set" id="set">–</div></div><button class="rb" onclick="ct(50)">+</button></div>
+ <div id="info"></div></div>
+ <div class="modes" id="modes"></div></section>
+<section id="s1"><div class="card"><div class="lbl">Huidig stroomverbruik</div><div class="val"><span id="pw">–</span> <small>Watt</small></div><div class="blocks" id="bl"></div></div></section>
+<section id="s2"><div id="plugs"></div></section>
+<nav><button class="on" onclick="tab(0)"><span>🌡️</span>Thermostaat</button><button onclick="tab(1)"><span>⚡</span>Verbruik</button><button onclick="tab(2)"><span>🔌</span>Stekkers</button></nav>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),NM=['Thermostaat','Verbruik','Stekkers'];
+const api=async p=>{const r=await fetch(CFG.api+p,{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
+const fmt=v=>(v/100).toFixed(1).replace('.',','),COL=["#90bd29","#adc21b","#cdc21c","#eac21e","#fdc221","#ffb026","#fa8a2d","#ec5e35","#dd353c","#d6264e"];
+let cur=0,T={prog:0,act:-1,cur:0,set:0,busy:0,tmr:0},plugs=[];
+const MO=[['🛋️','Comfort'],['🏠','Thuis'],['🌙','Slapen'],['🚶','Weg']];
+$('#modes').innerHTML=MO.map((m,i)=>`<button class="m" id="m${i}" onclick="sm(${i})"><span>${m[0]}</span>${m[1]}</button>`).join('');
+$('#bl').innerHTML='<i></i>'.repeat(10);
+function tab(i){cur=i;document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k==i));$('#h').textContent=NM[i];load()}
+function rT(){$('#cur').innerHTML=fmt(T.cur)+'<small style="font-size:28px"> °C</small>';$('#set').textContent=fmt(T.set)+' °C';
+ for(let i=0;i<4;i++){const e=$('#m'+i);e.classList.toggle('sel',T.act==i);e.classList.toggle('lock',T.prog==8)}
+ const P=T.prog,n=T.act>=0&&T.act<4?MO[T.act][1]:'';
+ $('#info').textContent=P==1?'Volgt programma':(P==2||P==3)?'Tijdelijk afwijkend van programma'+(n?' ('+n+')':''):(P==4||P==5)?'Vakantie':(P==0||P==8)?'Permanent'+(n?' ('+n+')':''):''}
+async function lT(){const d=await api('/happ_thermstat?action=getThermostatInfo');if(d.result!=='ok')throw 0;
+ T.prog=+d.programState;T.act=+d.activeState;T.cur=+d.currentTemp;if(!T.busy)T.set=+d.currentSetpoint;
+ $('#fl').classList.toggle('on',d.burnerInfo=='1'||d.burnerInfo=='2');rT()}
+function ct(v){T.busy=1;T.set=Math.min(3000,Math.max(600,T.set+v));rT();clearTimeout(T.tmr);
+ T.tmr=setTimeout(async()=>{try{await api('/happ_thermstat?action=roomSetpoint&Setpoint='+T.set)}catch{}T.busy=0;load()},2000)}
+async function sm(p){const st=T.prog==8?2:T.prog==0?0:T.act==p?8:2;T.act=p;rT();
+ try{await api(`/happ_thermstat?action=changeSchemeState&state=${st}&temperatureState=${p}`)}catch{}load()}
+async function lU(){const d=await api('/happ_pwrusage?action=GetCurrentUsage');if(!d.powerUsage)return;
+ const v=+d.powerUsage.value||0,a=+d.powerUsage.avgValue||0,n=a?Math.min(10,Math.round(v/(a/3))):0;
+ $('#pw').textContent=Math.round(v);$('#bl').childNodes.forEach((b,i)=>b.style.background=i<n?COL[i]:'#ededed')}
+const PT=['FGWPF102','ZMNHYD1','FGWP011','NAS_WR01Z','NAS_WR01ZE','NAS_WR02ZE','EMPOWER','EM6550_v1'];
+function rP(){const el=$('#plugs');el.innerHTML='';if(!plugs.length){el.innerHTML='<div class="card lbl">Geen stekkers gevonden</div>';return}
+ plugs.forEach((p,i)=>{const c=document.createElement('div');c.className='card plug'+(p.ok?'':' nf');
+ const n=document.createElement('div');n.className='n';const b=document.createElement('b');b.textContent=p.name;n.append(b,(p.ok?Math.round(p.w):0)+' W');
+ const s=document.createElement('button');s.className='sw'+(p.on?' on':'');s.disabled=!p.ok;s.onclick=()=>tp(i);c.append(n,s);el.append(c)})}
+async function lP(){const d=await api('/hdrv_zwave?action=getDevices.json');
+ plugs=Object.keys(d).filter(k=>k!='dev_settings_device'&&PT.includes(d[k].type)).map(k=>{const x=d[k],w=parseFloat(x.CurrentElectricityFlow);
+ return{uuid:x.uuid,name:x.name,ok:x.IsConnected=='1',on:x.TargetStatus=='1'||x.CurrentState=='1',w:isNaN(w)?0:w}});rP()}
+async function tp(i){const p=plugs[i];p.on=!p.on;rP();
+ try{await api(`/hdrv_zwave?action=basicCommand&uuid=${p.uuid}&state=${p.on?1:0}`);
+ setTimeout(()=>api(`/hdrv_zwave?action=GetBasic&waitForReponse=0&timeout=120&&uuid=${p.uuid}`).catch(()=>{}),1000)}catch{}setTimeout(load,2000)}
+async function load(){try{await[lT,lU,lP][cur]();$('#off').hidden=true}catch{$('#off').hidden=false}}
+const nv=v=>String(v).replace(/^v/i,'').trim().split('.').map(n=>parseInt(n)||0);
+const newer=(a,b)=>{a=nv(a);b=nv(b);for(let i=0;i<3;i++)if((a[i]||0)!=(b[i]||0))return(a[i]||0)>(b[i]||0);return false};
+async function upd(){try{const cv=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();
+ const L=await fetch('update.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(L){localStorage.tpu_n=L.tag;localStorage.tpu_u=L.url}
+ else if(CFG.repo&&!CFG.repo.startsWith('GEBRUIKER')&&Date.now()-(+localStorage.tpu_t||0)>CFG.checkHours*36e5){
+  const r=await fetch('https://api.github.com/repos/'+CFG.repo+'/releases/latest');
+  if(r.ok){const g=await r.json();localStorage.tpu_t=Date.now();localStorage.tpu_n=g.tag_name;localStorage.tpu_u=g.html_url}}
+ const n=localStorage.tpu_n;
+ if(n&&newer(n,cv)&&localStorage.tpu_s!=n){$('#ut').textContent='Update beschikbaar: '+n+' (nu '+cv+')';$('#ul').href=localStorage.tpu_u;$('#upd').hidden=false}
+ else $('#upd').hidden=true}catch{}}
+function skipU(){try{localStorage.tpu_s=localStorage.tpu_n}catch{}$('#upd').hidden=true}
+load();upd();setInterval(()=>{if(!T.busy&&!document.hidden)load()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
