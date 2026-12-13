@@ -1,81 +1,102 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f26a1b"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Toon op Afstand</title>
 <style>
-:root{--ac:#f26a1b;--bg:#f2f2f2;--card:#fff;--tx:#333;--mu:#888;--ln:#e2e2e2}
+:root{--or:#e8500a;--tl:#0097a7;--bg:#e4e4e4;--mu:#9a9a9a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:16px/1.4 Roboto,system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-header{background:var(--ac);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;font-size:20px;font-weight:500;position:sticky;top:0;z-index:5}
-#off{background:#c62828;color:#fff;text-align:center;padding:6px;font-size:14px}
-section{display:none;padding:12px}section.on{display:block}
-.card{background:var(--card);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.2);padding:16px;margin-bottom:12px}
-.big{text-align:center;padding:24px 16px}
-.cur{font-size:64px;font-weight:300;line-height:1}
-.lbl{color:var(--mu);font-size:14px}
-.row{display:flex;align-items:center;justify-content:center;gap:24px;margin:20px 0 8px}
-.rb{width:56px;height:56px;border-radius:50%;border:2px solid var(--ac);background:#fff;color:var(--ac);font-size:32px;line-height:1;cursor:pointer}
-.rb:active{background:var(--ac);color:#fff}
-.set{font-size:32px;min-width:120px}
-.flame{font-size:22px;height:28px;margin-bottom:4px;opacity:0}.flame.on{opacity:1}
-.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.m{background:#fff;border:1px solid var(--ln);border-radius:4px;padding:12px 2px;text-align:center;font-size:13px;cursor:pointer;color:var(--tx)}
-.m span{display:block;font-size:26px}
-.m.sel{border:2px solid var(--ac);color:var(--ac);font-weight:500}
-.m.lock::after{content:"🔒";font-size:11px}
-#info{text-align:center;margin-top:12px;color:var(--mu);font-size:14px}
-.blocks{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px}
-.blocks i{height:24px;border-radius:2px;background:#ededed}
-.val{font-size:40px;font-weight:300}.val small{font-size:16px;color:var(--mu)}
-.plug{display:flex;align-items:center;gap:12px}
-.plug .n{flex:1}.plug .n b{display:block;font-weight:500}
-.plug.nf{opacity:.45}
-.sw{width:52px;height:30px;border-radius:15px;background:#ccc;position:relative;border:0;cursor:pointer;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
-.sw.on{background:var(--ac)}.sw.on::after{left:25px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:8px 0 6px;font-size:12px;color:var(--mu);cursor:pointer}
-nav button span{display:block;font-size:22px}nav button.on{color:var(--ac);font-weight:500}
-#upd{background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 16px;font-size:14px}#upd a{color:var(--ac);margin-right:16px}#upd button{border:0;background:none;color:var(--mu);font-size:14px;cursor:pointer}#upd .go{background:var(--ac);color:#fff;border-radius:4px;padding:6px 12px;margin:6px 12px 0 0}#upd code{background:#fff;padding:1px 4px;border-radius:3px}
+body{margin:0;font:16px/1.3 "Noto Sans",Roboto,system-ui,sans-serif;background:var(--bg);color:#111;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer}
+.top{background:#fff;border-radius:0 0 24px 24px;padding:calc(10px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:15px}
+.bar button{border:0;background:none;font-size:28px;color:#222;padding:0}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#bbb;margin:0 14px 0 6px;vertical-align:-1px}.dot.ok{background:#5a9a2a}.dot.bad{background:#c62828}
+.tr{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.rb{width:56px;height:56px;border-radius:50%;border:0;background:var(--or);color:#fff;font-size:38px;line-height:1;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.tm{display:flex;align-items:center;gap:14px}.tm b{font-size:56px;font-weight:400}
+.op{font-size:15px}.op b{display:block;font-size:30px;font-weight:400;margin-top:-6px}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0}
+.md{border:0;background:none;text-align:center;padding:4px 0}
+.ic{width:62px;height:62px;border-radius:50%;background:#ececec;margin:0 auto 4px;overflow:hidden}.ic svg{width:100%;height:100%}
+.md.sel .ic{box-shadow:0 0 0 3px var(--or)}.md span{font-size:19px;display:block}.md small{color:var(--mu);font-size:15px}
+.vac{display:flex;align-items:center;gap:16px;font-size:19px}
+.vac input{appearance:none;width:100px;height:52px;border-radius:26px;background:#bbb;position:relative;margin:0;flex:none;transition:.15s}
+.vac input::after{content:"";position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;background:#fff}
+.vac input:checked{background:#5a9a2a}.vac input:checked::after{left:52px}
+.vb{background:var(--tl);color:#fff;border-radius:12px;padding:14px 16px;margin-top:14px;display:flex;align-items:center;gap:12px;font-size:19px}
+.vb span{flex:1}.vb button{background:#fff;color:var(--tl);border:0;border-radius:10px;padding:10px 18px;font-size:19px;font-weight:500}
+#tiles{display:grid;grid-template-columns:1fr 1fr;gap:24px 24px;padding:20px 16px}
+.tile{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.25);text-align:center;padding:18px 8px 14px;min-height:172px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.tile b{font-weight:400;font-size:20px}.tile strong{font-weight:500;font-size:24px}
+.bars{width:44px;display:flex;flex-direction:column;gap:5px}.bars i{height:3px;background:#ddd}
+.tank{width:38px;height:66px;background:#ddd;position:relative}.tank i{position:absolute;left:0;right:0;bottom:0;border-top:2px solid #fff}
+.page{display:none}.page.on{display:block}.card{background:#fff;border-radius:8px;margin:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.plug{display:flex;align-items:center;gap:12px;margin:12px 16px}.plug .n{flex:1}.plug.nf{opacity:.45}
+.sw{width:52px;height:30px;border-radius:15px;background:#ccc;position:relative;border:0;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}.sw.on{background:#5a9a2a}.sw.on::after{left:25px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#111;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:#8a8a8a;padding:8px 0 10px;font-size:14px;font-weight:600}nav button i{display:block;font-style:normal;font-size:28px;line-height:34px}nav button.on{color:#fff}
+#upd{background:#fff4d6;border-bottom:1px solid #f0d58a;padding:10px 16px;font-size:14px}#upd a{color:var(--or);margin-right:16px}#upd button{border:0;background:none;color:#777;font-size:14px}#upd .go{background:var(--or);color:#fff;border-radius:4px;padding:6px 12px;margin:6px 12px 0 0}#upd code{background:#fff;padding:1px 4px;border-radius:3px}
 </style></head><body>
-<header id="h">Thermostaat</header><div id="off" hidden>Toon niet bereikbaar</div>
 <div id="upd" hidden><b id="ut"></b><div id="um">Tik op "Nu bijwerken" om te installeren.</div><button id="ub" class="go" onclick="doUpd()">Nu bijwerken</button><a id="ul" target="_blank" rel="noopener">Wat is nieuw</a><button onclick="skipU()">Later</button></div>
-<section id="s0" class="on"><div class="card big">
- <div class="flame" id="fl">🔥</div><div class="lbl">Huidige temperatuur</div><div class="cur" id="cur">–</div>
- <div class="row"><button class="rb" onclick="ct(-50)">−</button><div><div class="lbl">Ingesteld</div><div class="set" id="set">–</div></div><button class="rb" onclick="ct(50)">+</button></div>
- <div id="info"></div></div>
- <div class="modes" id="modes"></div></section>
-<section id="s1"><div class="card"><div class="lbl">Huidig stroomverbruik</div><div class="val"><span id="pw">–</span> <small>Watt</small></div><div class="blocks" id="bl"></div></div></section>
-<section id="s2"><div id="plugs"></div></section>
-<nav><button class="on" onclick="tab(0)"><span>🌡️</span>Thermostaat</button><button onclick="tab(1)"><span>⚡</span>Verbruik</button><button onclick="tab(2)"><span>🔌</span>Stekkers</button></nav>
+<div class="page on" id="p0"><div class="top">
+ <div class="bar"><button onclick="load()" aria-label="Verversen">↻</button><div>Toon<span class="dot" id="dT"></span>P1<span class="dot" id="dP" style="margin-right:0"></span></div></div>
+ <div class="tr"><button class="rb" onclick="ct(-50)">−</button>
+  <div class="tm"><b id="cur">–</b><svg id="bc" hidden width="40" height="34" viewBox="0 0 40 34"><rect x="2" y="8" width="36" height="24" rx="4" fill="#0097a7"/><path d="M14 8V5a2 2 0 012-2h8a2 2 0 012 2v3" fill="none" stroke="#0097a7" stroke-width="3"/></svg><div class="op">op<b id="set">–</b></div></div>
+  <button class="rb" onclick="ct(50)">+</button></div>
+ <div class="modes" id="modes"></div>
+ <label class="vac"><input type="checkbox" id="vt" onclick="vtog(event)">Vakantiestand</label>
+ <div class="vb" id="vb" hidden><span id="vtx"></span><button onclick="vOff()">Zet uit</button></div></div>
+ <div id="tiles"></div></div>
+<div class="page" id="p1"><div class="card">Inzichten (grafieken per dag, week, maand en jaar) volgt in de volgende stap.</div></div>
+<div class="page" id="p2"><div id="plugs"></div></div>
+<div class="page" id="p3"><div class="card">Status (rookmelders, sensoren, storingen) volgt in de volgende stap.</div></div>
+<div class="page" id="p4"><div class="card">Toon op Afstand PWA <b id="ver"></b></div></div>
+<nav><button class="on" onclick="tab(0)"><i>⌂</i>Home</button><button onclick="tab(1)"><i>∿</i>Inzichten</button><button onclick="tab(2)"><i>⏻</i>Aan · Uit</button><button onclick="tab(3)"><i>!</i>Status</button><button onclick="tab(4)"><i>···</i>Meer</button></nav>
 <script src="config.js"></script>
 <script>
-const $=s=>document.querySelector(s),NM=['Thermostaat','Verbruik','Stekkers'];
-const api=async p=>{const r=await fetch(CFG.api+p,{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
-const fmt=v=>(v/100).toFixed(1).replace('.',','),COL=["#90bd29","#adc21b","#cdc21c","#eac21e","#fdc221","#ffb026","#fa8a2d","#ec5e35","#dd353c","#d6264e"];
-let cur=0,T={prog:0,act:-1,cur:0,set:0,busy:0,tmr:0},plugs=[];
-const MO=[['🛋️','Comfort'],['🏠','Thuis'],['🌙','Slapen'],['🚶','Weg']];
-$('#modes').innerHTML=MO.map((m,i)=>`<button class="m" id="m${i}" onclick="sm(${i})"><span>${m[0]}</span>${m[1]}</button>`).join('');
-$('#bl').innerHTML='<i></i>'.repeat(10);
-function tab(i){cur=i;document.querySelectorAll('section').forEach((s,k)=>s.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k==i));$('#h').textContent=NM[i];load()}
-function rT(){$('#cur').innerHTML=fmt(T.cur)+'<small style="font-size:28px"> °C</small>';$('#set').textContent=fmt(T.set)+' °C';
- for(let i=0;i<4;i++){const e=$('#m'+i);e.classList.toggle('sel',T.act==i);e.classList.toggle('lock',T.prog==8)}
- const P=T.prog,n=T.act>=0&&T.act<4?MO[T.act][1]:'';
- $('#info').textContent=P==1?'Volgt programma':(P==2||P==3)?'Tijdelijk afwijkend van programma'+(n?' ('+n+')':''):(P==4||P==5)?'Vakantie':(P==0||P==8)?'Permanent'+(n?' ('+n+')':''):''}
+const $=s=>document.querySelector(s),api=async p=>{const r=await fetch(CFG.api+p,{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
+const f1=(v,d=1)=>v.toFixed(d).replace('.',','),fT=v=>f1(v/100)+'°',CL=["#0b6e5e","#3b9c3a","#8bc34a","#cdc21c","#fdc221","#ffb026","#fa8a2d","#ec5e35","#dd353c","#d6264e"];
+let cur=0,tick=0,T={prog:0,act:-1,cur:0,set:0,busy:0,tmr:0,st:{},until:''},H={},plugs=[];
+const IC={3:'<circle cx="30" cy="30" r="11" fill="#0097a7"/><rect x="28" y="38" width="4" height="22" fill="#999"/><path d="M38 52l17-12 17 12z" fill="#8a8a8a"/><rect x="42" y="52" width="26" height="16" fill="#fff" stroke="#999"/><rect x="52" y="58" width="6" height="10" fill="#0097a7"/>',
+1:'<rect x="30" y="34" width="24" height="28" rx="3" fill="#f5a300"/><path d="M54 40h6a6 6 0 010 14h-6" fill="none" stroke="#f5a300" stroke-width="4"/><path d="M38 22c4 3-4 6 0 9M46 22c4 3-4 6 0 9" stroke="#bbb" stroke-width="3" fill="none"/>',
+2:'<path d="M0 44a44 44 0 0188 0z" fill="#9a9a9a"/><path d="M38 40a13 13 0 1012 16 10 10 0 01-12-16z" fill="#1a237e"/><circle cx="60" cy="46" r="2" fill="#1a237e"/><circle cx="64" cy="58" r="2" fill="#1a237e"/>',
+0:'<path d="M52 20h16l-4 22H56z" fill="#e53935"/><rect x="59" y="42" width="3" height="24" fill="#777"/><rect x="30" y="58" width="14" height="10" rx="4" fill="#9a9a9a"/>'};
+const MO=[[3,'Weg'],[1,'Thuis'],[2,'Slapen'],[0,'Comfort']];
+$('#modes').innerHTML=MO.map(m=>`<button class="md" data-s="${m[0]}" onclick="sm(${m[0]})"><div class="ic"><svg viewBox="0 0 88 88">${IC[m[0]]}</svg></div><span>${m[1]}</span><small></small></button>`).join('');
+const bars=(p,a)=>{const n=a&&p!=null?Math.min(10,Math.round(p/(a/3))):0;return'<div class="bars">'+[...Array(10)].map((_,i)=>`<i style="${9-i<n?'background:'+CL[9-i]:''}"></i>`).join('')+'</div>'};
+const tank=(f,c)=>`<div class="tank"><i style="height:${Math.round(Math.min(1,Math.max(0,f||0))*100)}%;background:${c}"></i></div>`;
+const SUN='<svg width="90" height="66" viewBox="0 0 90 66"><circle cx="18" cy="14" r="12" fill="#f5a300" opacity=".5"/><path d="M22 20h22l-4 16H18zM48 20h20l4 16H52zM14 42h26l-4 18H10zM48 42h28l6 18H52z" fill="#555"/></svg>';
+const W=v=>v==null?'–':Math.round(v)+' Watt';
+function rt(){const t=(a,v,b)=>`<div class="tile"><b>${a}</b>${v}<strong>${b}</strong></div>`,k=H,o=[
+ t('Stroom nu',bars(k.p,k.a),W(k.p)),t('Gas vandaag',tank(k.g/10,'#00acc1'),k.g==null?'–':f1(k.g,2)+' m³'),
+ t('Stroom vandaag',tank(k.e/20,'#8e24aa'),k.e==null?'–':f1(k.e,2)+' kWh')];
+ if(k.s!=null)o.push(t('Productie nu',SUN,W(k.s)),t('Verbruik uit zonne-energie',SUN,W(Math.max(0,k.s-(k.n||0)))),t('Levering aan net',SUN,W(k.n)));
+ $('#tiles').innerHTML=o.join('')}
+function rH(){const hol=T.prog==4||T.prog==5;$('#cur').textContent=fT(T.cur);$('#set').textContent=fT(T.set);$('#bc').hidden=!hol;$('#vt').checked=hol;$('#vb').hidden=!hol;
+ document.querySelectorAll('.md').forEach(e=>{const s=+e.dataset.s;e.classList.toggle('sel',!hol&&T.act==s);e.querySelector('small').textContent=T.st[s]?fT(T.st[s]):''});
+ if(hol)$('#vtx').textContent='Vakantiestand'+(T.until?' tot '+T.until:'')+' · '+fT(T.set)}
 async function lT(){const d=await api('/happ_thermstat?action=getThermostatInfo');if(d.result!=='ok')throw 0;
  T.prog=+d.programState;T.act=+d.activeState;T.cur=+d.currentTemp;if(!T.busy)T.set=+d.currentSetpoint;
- $('#fl').classList.toggle('on',d.burnerInfo=='1'||d.burnerInfo=='2');rT()}
-function ct(v){T.busy=1;T.set=Math.min(3000,Math.max(600,T.set+v));rT();clearTimeout(T.tmr);
+ const nt=+d.nextTime;T.until=nt>1e9?new Date(nt*1e3).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';rH()}
+async function lS(){const t=await fetch(CFG.api+'/hcb_config?action=getObjectConfigTree&package=happ_thermstat&internalAddress=thermostatStates',{cache:'no-store'}).then(r=>r.text());
+ const re=/<state>[\s\S]*?<id>(\d+)<\/id>[\s\S]*?<tempValue>(\d+)<\/tempValue>/g;let m;while(m=re.exec(t))T.st[+m[1]]=+m[2];rH()}
+function ct(v){T.busy=1;T.set=Math.min(3000,Math.max(600,T.set+v));rH();clearTimeout(T.tmr);
  T.tmr=setTimeout(async()=>{try{await api('/happ_thermstat?action=roomSetpoint&Setpoint='+T.set)}catch{}T.busy=0;load()},2000)}
-async function sm(p){const st=T.prog==8?2:T.prog==0?0:T.act==p?8:2;T.act=p;rT();
+async function sm(p){const st=T.prog==8?2:T.prog==0?0:T.act==p?8:2;T.act=p;rH();
  try{await api(`/happ_thermstat?action=changeSchemeState&state=${st}&temperatureState=${p}`)}catch{}load()}
-async function lU(){const d=await api('/happ_pwrusage?action=GetCurrentUsage');if(!d.powerUsage)return;
- const v=+d.powerUsage.value||0,a=+d.powerUsage.avgValue||0,n=a?Math.min(10,Math.round(v/(a/3))):0;
- $('#pw').textContent=Math.round(v);$('#bl').childNodes.forEach((b,i)=>b.style.background=i<n?COL[i]:'#ededed')}
+async function vOff(){try{await api(`/happ_thermstat?action=changeSchemeState&state=1&temperatureState=${T.act>=0&&T.act<4?T.act:1}`)}catch{}load()}
+function vtog(e){if(e.target.checked){e.preventDefault();alert('Vakantiestand instellen volgt in de volgende stap.')}else vOff()}
+async function lU(){const d=await api('/happ_pwrusage?action=GetCurrentUsage');if(!d.powerUsage)throw 0;H.p=+d.powerUsage.value||0;H.a=+d.powerUsage.avgValue||0;rt()}
+const vl=o=>Object.values(o||{}).filter(v=>v!=null&&v!==-1&&!isNaN(v)).map(Number);
+async function lD(){const m=new Date();m.setHours(0,0,0,0);const f=Math.floor(m/1000),n=Math.floor(Date.now()/1000)-900;
+ const g=(l,r,fr)=>api(`/hcb_rrd?action=getRrdData&loggerName=${l}&rra=${r}&readableTime=1&nullForNaN=1&from=${fr}`).then(vl).catch(()=>null);
+ const[lt,nt,gs,sf,pf]=await Promise.all([g('elec_quantity_lt','5yrhours',f),g('elec_quantity_nt','5yrhours',f),g('gas_quantity','5yrhours',f),g('elec_solar_flow','5min',n),g('elec_produ_flow','5min',n)]);
+ const d=a=>a&&a.length>1?a[a.length-1]-a[0]:null,a=d(lt),b=d(nt),c=d(gs),l=x=>x&&x.length?x[x.length-1]:null;
+ H.e=a!=null&&b!=null?(a+b)/1000:null;H.g=c==null?null:c/1000;H.s=l(sf);H.n=l(pf);rt()}
 const PT=['FGWPF102','ZMNHYD1','FGWP011','NAS_WR01Z','NAS_WR01ZE','NAS_WR02ZE','EMPOWER','EM6550_v1'];
-function rP(){const el=$('#plugs');el.innerHTML='';if(!plugs.length){el.innerHTML='<div class="card lbl">Geen stekkers gevonden</div>';return}
- plugs.forEach((p,i)=>{const c=document.createElement('div');c.className='card plug'+(p.ok?'':' nf');
- const n=document.createElement('div');n.className='n';const b=document.createElement('b');b.textContent=p.name;n.append(b,(p.ok?Math.round(p.w):0)+' W');
+function rP(){const el=$('#plugs');el.innerHTML='';if(!plugs.length){el.innerHTML='<div class="card">Geen stekkers gevonden</div>';return}
+ plugs.forEach((p,i)=>{const c=document.createElement('div');c.className='card plug'+(p.ok?'':' nf');c.style.margin='12px 16px';
+ const n=document.createElement('div');n.className='n';const b=document.createElement('b');b.textContent=p.name;n.append(b,document.createElement('br'),(p.ok?Math.round(p.w):0)+' W');
  const s=document.createElement('button');s.className='sw'+(p.on?' on':'');s.disabled=!p.ok;s.onclick=()=>tp(i);c.append(n,s);el.append(c)})}
 async function lP(){const d=await api('/hdrv_zwave?action=getDevices.json');
  plugs=Object.keys(d).filter(k=>k!='dev_settings_device'&&PT.includes(d[k].type)).map(k=>{const x=d[k],w=parseFloat(x.CurrentElectricityFlow);
@@ -83,10 +104,13 @@ async function lP(){const d=await api('/hdrv_zwave?action=getDevices.json');
 async function tp(i){const p=plugs[i];p.on=!p.on;rP();
  try{await api(`/hdrv_zwave?action=basicCommand&uuid=${p.uuid}&state=${p.on?1:0}`);
  setTimeout(()=>api(`/hdrv_zwave?action=GetBasic&waitForReponse=0&timeout=120&&uuid=${p.uuid}`).catch(()=>{}),1000)}catch{}setTimeout(load,2000)}
-async function load(){try{await[lT,lU,lP][cur]();$('#off').hidden=true}catch{$('#off').hidden=false}}
+function tab(i){cur=i;document.querySelectorAll('.page').forEach((s,k)=>s.classList.toggle('on',k==i));document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('on',k==i));load()}
+const dot=(id,ok)=>{$(id).className='dot '+(ok?'ok':'bad')};
+async function load(){if(cur==0){const r=await Promise.allSettled([lT(),lU(),tick%6==0?lD():0,tick==0?lS():0]);tick++;dot('#dT',r[0].status=='fulfilled');dot('#dP',r[1].status=='fulfilled')}
+ else if(cur==2)try{await lP()}catch{}}
 const nv=v=>String(v).replace(/^v/i,'').trim().split('.').map(n=>parseInt(n)||0);
 const newer=(a,b)=>{a=nv(a);b=nv(b);for(let i=0;i<3;i++)if((a[i]||0)!=(b[i]||0))return(a[i]||0)>(b[i]||0);return false};
-async function upd(){try{const cv=window.CV=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();
+async function upd(){try{const cv=window.CV=(await(await fetch('version.txt',{cache:'no-store'})).text()).trim();$('#ver').textContent=cv;
  const L=await fetch('update.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
  if(L){localStorage.tpu_n=L.tag;localStorage.tpu_u=L.url}
  else if(CFG.repo&&!CFG.repo.startsWith('GEBRUIKER')&&Date.now()-(+localStorage.tpu_t||0)>CFG.checkHours*36e5){
