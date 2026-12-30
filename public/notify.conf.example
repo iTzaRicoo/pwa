@@ -1,0 +1,17 @@
+# Instellen kan het makkelijkst in de app: Menu > Meldingen. Met de hand: kopieer naar
+# /mnt/data/toon-pwa/notify.conf (buiten de webmap, blijft bij updates en firmware-updates).
+NTFY_URL="https://ntfy.sh/kies-hier-een-lang-geheim-topic"
+LOW_TEMP=800        # melding onder 8,0 graden (in honderdsten)
+DROP=150            # melding bij 1,5 graad daling in 30 minuten zonder lager setpoint
+LOW_PRESSURE=1.0    # melding als de CV-waterdruk onder deze waarde (bar) komt
+LOW_BATTERY=20      # melding als een rookmelder minder dan dit percentage batterij heeft
+# 1 = aan, 0 = uit
+NOTIFY_SMOKE=1      # rookmelder: alarm, batterij, sabotage, verbinding
+NOTIFY_PRESSURE=1   # lage CV-druk
+NOTIFY_COLD=1       # te koud in huis
+NOTIFY_DROPN=1      # snelle daling (raam open?), met knop "Lager zetten"
+NOTIFY_BOILER=1     # ketelfout en ketelmodule
+NOTIFY_METER=1      # meetmodule (slimme meter) weggevallen
+NOTIFY_WATER=1      # mogelijk waterlek ('s nachts, met ToonWater)
+NOTIFY_WEEKLY=1     # weekoverzicht op zondagavond
+NOTIFY_TS=1         # Tailscale: opnieuw inloggen nodig

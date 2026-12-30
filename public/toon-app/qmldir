@@ -1,0 +1,5 @@
+module apps.toonopafstand
+ToonopafstandApp 1.0 ToonopafstandApp.qml
+ToonopafstandTile 1.0 ToonopafstandTile.qml
+ToonopafstandScreen 1.0 ToonopafstandScreen.qml
+QrCode 1.0 QrCode.qml

@@ -1,0 +1,18 @@
+{
+  "name": "toon-pwa",
+  "version": "3.7.0",
+  "private": true,
+  "description": "Toon op Afstand: PWA voor een rooted Toon 1/2",
+  "scripts": {
+    "start": "node server.js",
+    "mock": "MOCK=1 node server.js",
+    "test": "node test/busybox-lint.js && node test/endpoints.test.js && node test/server.test.js && bash test/scripts.test.sh && bash test/slim.test.sh && bash test/klimaat.test.sh && bash test/terugzet.test.sh && bash test/toonstore.test.sh",
+    "toonstore": "bash tools/build-toonstore.sh",
+    "test:toon": "node test/endpoints.test.js $TOON_URL",
+    "lint": "node test/busybox-lint.js",
+    "test:echt": "bash test/toon-echt.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,4 @@
+module qb.components
+App 1.0 App.qml
+Tile 1.0 Tile.qml
+Screen 1.0 Screen.qml

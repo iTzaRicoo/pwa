@@ -1,0 +1,43 @@
+# Bouwt een kleine Tailscale voor de Toon (één binary, ARMv5, zonder onderdelen die de Toon niet
+# gebruikt) en zet die als release "tailscale-<versie>" in deze repo. tailscale.sh op de Toon pakt
+# die automatisch in plaats van de officiële download (± 15 MB in plaats van ± 40 MB).
+# Starten: GitHub > Actions > tailscale-klein > Run workflow.
+#   1.80.3  voor Toons met kernel < 3.2 (stock Toon 1)
+#   de actuele versie (zie pkgs.tailscale.com/stable) voor de rest
+name: tailscale-klein
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tailscale-versie (zonder v)"
+        default: "1.80.3"
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tailscale/tailscale
+          ref: v${{ inputs.version }}
+          path: ts
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ts/go.mod
+      - name: bouwen
+        working-directory: ts
+        env: { GOOS: linux, GOARCH: arm, GOARM: "5", CGO_ENABLED: "0" }
+        run: |
+          go build -trimpath -ldflags "-s -w" \
+            -tags ts_include_cli,ts_omit_aws,ts_omit_bird,ts_omit_tap,ts_omit_kube,ts_omit_completion,ts_omit_ssh,ts_omit_wakeonlan,ts_omit_capture,ts_omit_taildrop,ts_omit_tpm,ts_omit_syspolicy,ts_omit_debugeventbus,ts_omit_webclient,ts_omit_relayserver,ts_omit_drive \
+            -o ../tailscale-combined-arm ./cmd/tailscaled
+          cd .. && sha256sum tailscale-combined-arm > tailscale-combined-arm.sha256 && ls -la tailscale-combined-arm
+      - name: release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete "tailscale-${{ inputs.version }}" --repo "${{ github.repository }}" --yes 2>/dev/null || true
+          gh release create "tailscale-${{ inputs.version }}" tailscale-combined-arm tailscale-combined-arm.sha256 \
+            --repo "${{ github.repository }}" --prerelease --title "Tailscale ${{ inputs.version }} voor de Toon" \
+            --notes "Kleine build (GOARM=5, één binary) voor tailscale.sh. Geen app-release."

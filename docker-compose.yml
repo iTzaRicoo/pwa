@@ -1,0 +1,11 @@
+services:
+  toon-pwa:
+    build: .
+    container_name: toon-pwa
+    restart: unless-stopped
+    environment:
+      TOON_URL: "http://192.168.1.10"   # IP van je Toon
+      # BXT_URL: "http://192.168.1.10:8099"   # bxt-brug (standaard: TOON_URL op poort 8099)
+      # MOCK: "1"                             # zonder Toon testen met de gesimuleerde Toon
+    ports:
+      - "8080:8080"

@@ -1,0 +1,6 @@
+node_modules/
+fakets/
+*.token
+token
+notify.conf
+hw.conf

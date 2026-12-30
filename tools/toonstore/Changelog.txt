@@ -1,0 +1,11 @@
+3.7.0
+- stooklijn: maximale aanvoertemperatuur volgens het weer, alleen met OpenTherm
+- slim voorverwarmen met de geleerde opwarmsnelheid en de weersverwachting
+- zelftest op de Toon, en vanzelf terug naar de vorige versie als een update niet goed werkt
+- hersteld: Buitenshuis (curl ontbreekt) en meldingen bij ketelstoring op de Toon 2
+
+3.6.0
+- eerste versie in de ToonStore
+- uurprijzen bij een dynamisch contract: prijs nu, goedkoopste uren, kosten per dag en een melding voor morgen
+- slim schakelen: stekkers vanzelf aan bij zonnestroom of op de goedkoopste uren (Z-Wave en HomeWizard)
+- app volledig verwijderen kan vanuit de app

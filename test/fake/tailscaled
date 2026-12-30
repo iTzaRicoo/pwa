@@ -1,0 +1,11 @@
+#!/bin/sh
+# nep-tailscaled voor test/scripts.test.sh: maakt alleen de socket aan
+case "$1" in --version) echo "1.106.6"; exit 0;; esac
+for a in "$@"; do case "$a" in --socket=*) S=${a#--socket=};; esac; done
+mkdir -p "$(dirname "$S")/fakets"
+exec python3 -c "import socket,sys,os,time
+p=sys.argv[1]
+try: os.unlink(p)
+except OSError: pass
+s=socket.socket(socket.AF_UNIX);s.bind(p);s.listen(1)
+while True: time.sleep(1)" "$S"
