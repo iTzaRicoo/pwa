@@ -41,7 +41,7 @@ hw_inject() {
   IFS=, read -r _t a b c d g w <<E
 $1
 E
-  P=$(cat "$HWD/injected" 2>/dev/null); [ -n "$P" ] || P="0 0 0 0 0"
+  P=$(cat "$HWR/injected" 2>/dev/null || cat "$HWD/injected" 2>/dev/null); [ -n "$P" ] || P="0 0 0 0 0"
   echo "$P $a $b $c $d ${g:-0}" | awk '{exit !($6>=$1&&$7>=$2&&$8>=$3&&$9>=$4&&($10==0||$10>=$5))}' || return 2
   if [ "$w" -ge 0 ]; then I=$w; O=0; else I=0; O=$(( -w )); fi
   hw_ntf 063e990e-b2e1-48a0-8c77-6d0b8c8cd098 ElectricityFlowMeter CurrentElectricityFlow "$I" || return 1
@@ -51,6 +51,9 @@ E
   hw_ntf 695e3d86-9797-44f1-bf1e-1e30fcf58e58 ElectricityQuantityMeter CurrentElectricityQuantity "$c"
   hw_ntf ce64d6ee-cb30-405f-ae14-337abcf9ffd9 ElectricityQuantityMeter CurrentElectricityQuantity "$d"
   [ -n "$g" ] && hw_ntf f925ac94-fa10-488e-a902-7d880ca205cc GasQuantityMeter CurrentGasQuantity "$g"
-  echo "$a $b $c $d ${g:-0}" > "$HWR/injected.t" && mv "$HWR/injected.t" "$HWD/injected"; return 0
+  # elke minuut in RAM, hooguit eens per kwartier naar flash (na een herstart is de stand van een kwartier geleden goed genoeg als ondergrens)
+  echo "$a $b $c $d ${g:-0}" > "$HWR/injected.t" && mv "$HWR/injected.t" "$HWR/injected"
+  L=$(cat "$HWR/injected.op" 2>/dev/null); N=$(date +%s); [ -f "$HWD/injected" ] && [ $(( N - ${L:-0} )) -lt 900 ] && [ "$N" -ge "${L:-0}" ] || { cp "$HWR/injected" "$HWD/injected.t" && mv "$HWD/injected.t" "$HWD/injected" && echo "$N" > "$HWR/injected.op"; }
+  return 0
 }
 hw_inject_stop() { [ -x "$HBXT" ] && for u in 063e990e-b2e1-48a0-8c77-6d0b8c8cd098 ce64d6ee-cb30-405f-ae14-337abcf9ffd9; do hw_ntf $u ElectricityFlowMeter CurrentElectricityFlow 0; done; return 0; }

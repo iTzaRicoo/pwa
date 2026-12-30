@@ -1,3 +1,5 @@
+3.7.1
+- Minder schrijven naar het flashgeheugen als de P1-standen aan de Toon worden doorgegeven.
 3.7.0
 - stooklijn: maximale aanvoertemperatuur volgens het weer, alleen met OpenTherm
 - slim voorverwarmen met de geleerde opwarmsnelheid en de weersverwachting

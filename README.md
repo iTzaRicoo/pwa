@@ -1,4 +1,4 @@
-# Toon op Afstand (PWA) – v3.7.0
+# Toon op Afstand (PWA) – v3.7.1
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
@@ -7,6 +7,9 @@ Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon
 > Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 3.7.1
+Minder slijtage: de tellerstand voor de Toon wordt elke minuut in het werkgeheugen bewaard en nog maar eens per kwartier op het flashgeheugen (alleen van belang als je de P1-standen aan de Toon doorgeeft).
 
 ## Nieuw in 3.7.0
 **Stooklijn** (Menu › *Stooklijn en voorverwarmen*): de maximale aanvoertemperatuur van de ketel volgt de buitentemperatuur (rechte lijn door je aanvoer bij 20° en bij −10° buiten), nooit boven de maximale aanvoer die je instelt. Werkt **alleen als de Toon via OpenTherm met de ketel praat** (ketelmodule verbonden, OpenTherm-ketel, geen communicatiefout, en de ketel geeft echt gegevens door); anders kan hij niet aan en zet de app de oorspronkelijke waarde terug. Buitentemperatuur van de buitenvoeler van de ketel, anders Open-Meteo voor je locatie (op 2 decimalen).
