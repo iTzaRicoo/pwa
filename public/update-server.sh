@@ -10,19 +10,20 @@ DIR="$(cd "$(dirname "$0")" && pwd -P)"
 DATA=${TPWA_DATA:-/mnt/data/toon-pwa}; WWW=$DATA/www8099
 PORT=$(sed -n 's/.*updPort: *\([0-9]*\).*/\1/p' "$DIR/config.js"); PORT=${PORT:-8099}
 L=${TPWA_RUN:-/tmp}/toon-pwa-server.log
-# webserver kiezen: BusyBox httpd als die er is; anders tpwa-httpd (klein Go-programma uit bin/, alleen
+# webserver kiezen: BusyBox httpd als die er is; anders tpwa-httpd (klein eigen programma uit bin/, alleen
 # CGI). Nodig op o.a. Toon 2 met BusyBox 1.27.2, die geen httpd heeft (en lighttpd heeft geen mod_cgi).
 SRV=""
 if [ -n "${TPWA_HTTPD:-}" ]; then SRV=$TPWA_HTTPD
 elif busybox --list 2>/dev/null | grep -qx httpd; then SRV=busybox
 else
-  case "$(uname -m)" in arm*) B="$DIR/bin/tpwa-httpd-arm" ;; *) B="" ;; esac
-  if [ -n "$B" ] && [ -f "$B" ] && (cd "$DIR/bin" && sha256sum -c tpwa-httpd-arm.sha256 >/dev/null 2>&1); then
+  # Toon 2: ARMv7 met hard-float glibc; Toon 1: ARMv5
+  case "$(uname -m)" in arm*|aarch64) if [ -e /lib/ld-linux-armhf.so.3 ]; then B="$DIR/bin/tpwa-httpd-armv7"; else B="$DIR/bin/tpwa-httpd-armv5"; fi ;; *) B="" ;; esac
+  if [ -n "$B" ] && [ -f "$B" ] && (cd "$DIR/bin" && sha256sum -c tpwa-httpd.sha256 >/dev/null 2>&1); then
     mkdir -p "$DATA/bin"; cmp -s "$B" "$DATA/bin/tpwa-httpd" || { cp "$B" "$DATA/bin/tpwa-httpd.t" && mv "$DATA/bin/tpwa-httpd.t" "$DATA/bin/tpwa-httpd"; }
     chmod 755 "$DATA/bin/tpwa-httpd"; SRV="$DATA/bin/tpwa-httpd"
   fi
 fi
-[ -n "$SRV" ] || { echo "$(date) geen webserver: busybox heeft geen httpd en bin/tpwa-httpd-arm ontbreekt of is beschadigd" | tee -a "$L"; exit 1; }
+[ -n "$SRV" ] || { echo "$(date) geen webserver: busybox heeft geen httpd en bin/tpwa-httpd-armv5/7 ontbreekt of is beschadigd" | tee -a "$L"; exit 1; }
 rm -rf "$DIR/cgi-bin"   # oude CGI-map van v3.0/v3.1 (zonder token)
 mkdir -p "$WWW/cgi-bin"
 # token: eenmalig aanmaken; de app leest het via tpwa.token (alleen dezelfde website kan dat lezen)

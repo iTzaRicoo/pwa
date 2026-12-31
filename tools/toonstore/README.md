@@ -23,7 +23,7 @@ Bedien een geroote Toon met je telefoon. De app draait op de Toon zelf; er is ge
 - Elke minuut draait een controle voor meldingen en slim schakelen.
 - De thermostaatsoftware wordt niet gewijzigd. De Toon herstart niet, alleen het scherm.
 
-`app/bin/tpwa-httpd-arm` is gebouwd uit `broncode/tpwa-httpd` (Go 1.23: `CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 go build -trimpath -ldflags "-s -w"`) en wordt met sha256 gecontroleerd. Tailscale zit niet in het pakket: dat wordt pas na jouw keuze van pkgs.tailscale.com gehaald.
+`app/bin/tpwa-httpd-armv5` en `-armv7` zijn gebouwd uit `broncode/tpwa-httpd` (C, zie `maak.sh` daar).
 
 ## Verbindingen naar buiten
 

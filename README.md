@@ -1,12 +1,17 @@
-# Toon op Afstand (PWA) – v3.7.1
+# Toon op Afstand (PWA) – v3.8.0
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
-![De app op je telefoon](tools/toonstore/toonopafstand_screenshot_2.png)
+![Bedienen, grafieken, uurprijzen, slim schakelen, stekkers en meldingen](beelden/telefoon-app.jpg)
 
-> Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
+*Echte schermen, met voorbeeldgegevens.*
+
+> Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0 en later). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 3.8.0
+**Vijf keer zo klein.** Het hulpprogramma voor de app-diensten was 5,2 MB en is nu 14 kB (`tools/tpwa-httpd/tpwa-httpd.c`), met hetzelfde gedrag. Daardoor past de app ook op een Toon 1 die bijna vol is.
 
 ## Nieuw in 3.7.1
 Minder slijtage: de tellerstand voor de Toon wordt elke minuut in het werkgeheugen bewaard en nog maar eens per kwartier op het flashgeheugen (alleen van belang als je de P1-standen aan de Toon doorgeeft).

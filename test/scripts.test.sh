@@ -114,9 +114,9 @@ TOON_URL=http://127.0.0.1:8292/api MAXLOOPS=1 SLEEP=0 LOG=$W/climate.log PERS=$W
 [ ! -f "$W/data/boost" ] && ok "verlopen Boost opgeruimd" || no "boost-afloop"
 
 echo "App-diensten via tpwa-httpd (Toon zonder busybox httpd)"
-GO=$(PATH=/usr/local/go/bin:/usr/bin:/bin command -v go)
+GO=/usr/bin/gcc; [ -x "$GO" ] || GO=""
 if [ -n "$GO" ]; then
-  (cd "$ROOT/tools/tpwa-httpd" && /usr/bin/env PATH=/usr/local/go/bin:/usr/bin:/bin HOME=/tmp GOCACHE=/tmp/gocache CGO_ENABLED=0 "$GO" build -o "$W/tpwa-httpd" . ) 2>&1 | tail -n 3
+  PATH=/usr/bin:/bin gcc -O1 -w -o "$W/tpwa-httpd" "$ROOT/tools/tpwa-httpd/tpwa-httpd.c" 2>&1 | tail -n 3
   TPWA_HTTPD="$W/tpwa-httpd" TOON_LOCAL=http://127.0.0.1:8292/api sh "$W/app/update-server.sh" | grep -q "werken" && ok "update-server start tpwa-httpd en controleert hem" || no "tpwa-httpd start" "$(cat $TPWA_RUN/toon-pwa-server.log)"
   busybox ps | grep -q "[t]pwa-httpd -p 8293" && ! busybox ps | grep -q "[b]usybox httpd -p 8293" && ok "oude busybox httpd gestopt, tpwa-httpd draait" || no "proces" "$(busybox ps | grep httpd)"
   curl -s "$C/bxt?op=ping&tok=$TOK" | grep -q pong && ok "tpwa-httpd: CGI met token" || no "tpwa ping"
@@ -124,8 +124,8 @@ if [ -n "$GO" ]; then
   curl -s -H "Referer: https://kwaadaardig.example/x" "$C/bxt?op=ping&tok=$TOK" | grep -q "andere website" && ok "tpwa-httpd: Referer gaat door naar de controle" || no "tpwa referer"
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8293/config.js)$(curl -s -o /dev/null -w '%{http_code}' "$C/..%2f..%2fapp%2fconfig.js")$(curl -s -o /dev/null -w '%{http_code}' -X POST "$C/bxt")" = 404404405 ] && ok "tpwa-httpd: geen bestanden, geen padtrucs, alleen GET" || no "tpwa afscherming"
   TPWA_HTTPD="$W/tpwa-httpd" TOON_LOCAL=http://127.0.0.1:8292/api sh "$W/app/update-server.sh" >/dev/null; [ "$(busybox ps | grep -c "[t]pwa-httpd -p 8293")" = 1 ] && ok "opnieuw starten: één instantie" || no "dubbel" "$(busybox ps | grep tpwa)"
-else echo "  -  go niet gevonden, tpwa-httpd overgeslagen"; fi
-[ -f "$ROOT/public/bin/tpwa-httpd-arm" ] && (cd "$ROOT/public/bin" && sha256sum -c tpwa-httpd-arm.sha256 >/dev/null) && ok "bin/tpwa-httpd-arm aanwezig, sha256 klopt" || no "arm-binary"
+else echo "  -  gcc niet gevonden, tpwa-httpd overgeslagen"; fi
+[ -f "$ROOT/public/bin/tpwa-httpd-armv5" ] && [ -f "$ROOT/public/bin/tpwa-httpd-armv7" ] && (cd "$ROOT/public/bin" && sha256sum -c tpwa-httpd.sha256 >/dev/null) && ok "bin/tpwa-httpd-armv5 en -armv7 aanwezig, sha256 klopt" || no "arm-binary"
 
 echo "HomeWizard P1 (cgi-bin/hw en monitor)"
 JS() { /usr/bin/env PATH=/usr/bin:/bin $NODE -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);console.log(eval(process.argv[1]))}catch(e){console.log('ONGELDIG',e.message,s.slice(0,200))}})" "$1"; }
