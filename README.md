@@ -17,7 +17,7 @@ Een controle van elke regel. **Bijwerken aangeraden.**
 - **Rookalarm:** is internet net weg, dan blijft de Toon het elke minuut proberen
 - **Waterlek:** de nachtelijke controle werd sommige nachten overgeslagen
 - **Terugknop** van je telefoon sluit een pagina in plaats van de app, en vraagt het als je wijzigingen nog niet opgeslagen zijn
-- **Kopieren** werkt ook thuis, zonder https. Grafieken horen altijd bij hun titel, en kleine staven zijn aan te tikken
+- **Kopiëren** werkt ook thuis, zonder https. Grafieken horen altijd bij hun titel, en kleine staven zijn aan te tikken
 - Geen 0,0 graden of 0,0 bar meer als er niets gemeten is; alles werkt ook met een toetsenbord
 
 ## Nieuw in 3.9.0
