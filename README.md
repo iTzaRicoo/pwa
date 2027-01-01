@@ -1,4 +1,4 @@
-# Toon op Afstand (PWA) – v3.9.1
+# Toon op Afstand (PWA) – v4.0.0
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
@@ -9,6 +9,29 @@ Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon
 > Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0 en later). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 4.0.0
+
+![Wie is er thuis, waarom zoveel, ketelwacht, meldingen en rechten](beelden/versie4.jpg)
+
+*Echte schermen, met voorbeeldgegevens.*
+
+- **Meldingen van de app zelf** (Menu › *Meldingen*): zonder tweede app, en per telefoon te kiezen waarover. De Toon versleutelt elke melding; Google, Apple of Mozilla bezorgt hem maar kan hem niet lezen. Nodig: *Buitenshuis*, want een browser staat dit alleen toe via https. Meldingen via ntfy blijven gewoon bestaan.
+- **Wie is er thuis** (Menu): is iedereen weg, dan gaat de verwarming op Weg; komt er iemand thuis, dan loopt het programma verder. De Toon ziet aan de wifi welke telefoons er zijn, er hoeft niets op te draaien. Optioneel: alvast warm voor je gewone thuiskomst, die hij zelf leert. Sneller kan met een snelkoppeling "ik ga weg" en "ik kom eraan".
+- **Waarom zoveel?** (Menu, en op het beginscherm): legt uit waarom een dag duurder was dan gewoon: het weer, de stand van de verwarming, meer gas dan het weer verklaart, de prijs of meer stroom. De bedragen tellen precies op tot het verschil.
+- **Ketelwacht** (Menu): merkt dat je ketel vaker aan en uit gaat, dat de CV-druk langzaam zakt (met over hoeveel dagen bijvullen), dat hij meer gas gebruikt dan bij het weer past, niet aanslaat, of brandt zonder dat het warmer wordt.
+- **Vakantie**: het huis is warm als je terugkomt, omdat de Toon op tijd begint. De vakantiewacht waarschuwt bij lopend water of kou en stuurt elke ochtend dat alles goed is.
+- **Rechten voor gezinsleden**: alles, bedienen of alleen kijken. Buitenshuis dwingt de Toon dat echt af, op de naam waarmee iemand bij Tailscale inlogt.
+
+**Hersteld**
+- De melding *goedkope stroom morgen* kwam op een echte Toon niet als er uren onder je grens waren (een eigenaardigheid van zijn BusyBox).
+- Op een Toon 1 liep de klok van de app soms op Londense tijd: dagen, tijdvakken en meldingen zaten er een of twee uur naast.
+
+**Goed om te weten**
+- Thuis op je eigen wifi zijn rechten een afspraak van de app: een geroote Toon is daar altijd te bedienen door wie weet hoe.
+- De ketelwacht heeft een ketel nodig die aan de Toon hangt. Hangt hij aan een andere thermostaat, dan zegt de app dat.
+- Uitleg over het weer vraagt je woonplaats en ongeveer een week aan eigen dagen.
+- Getest met een nagebootste Toon en huis, de rekenregels ook op een echte Toon 1 en Toon 2, en een melding via de echte bezorgdienst van Mozilla naar een echte browser. Het schakelen bij weggaan, thuiskomen en terugkeren van vakantie is nog niet op een echte verwarming beproefd.
 
 ## Nieuw in 3.9.1
 Een controle van elke regel. **Bijwerken aangeraden.**
@@ -179,6 +202,7 @@ Updates via GitHub: de release in `config.js` → `repo` moet de map `public/` b
 ```
 npm test                    # endpoints, server, shellscripts, slim schakelen en ToonStore-pakket met BusyBox (nodig: busybox, curl, python3)
 python3 test/qml/render.py /tmp/shots   # Toon-app renderen en QR-codes teruglezen (PySide6, OpenCV)
+TPWA_HULP=... bash test/vier.test.sh    # versie 4: thuis, vakantie, kosten, ketelwacht, meldingen, rechten (zie tools/tpwa-hulp/maak.sh host)
 npm run mock                # app met een gesimuleerde Toon op http://localhost:8080
 node test/endpoints.test.js http://<toon-ip> --app=/pwa/            # echte Toon, alleen lezen
 node test/endpoints.test.js http://<toon-ip> --app=/pwa/ --write    # ook schrijven, met terugzetten

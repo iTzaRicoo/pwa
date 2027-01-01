@@ -9,6 +9,7 @@
 # Leest alleen; zet niets aan of uit op de Toon. Het laatste resultaat staat in $DATA/selftest.json.
 DIR="$(cd "$(dirname "$0")" && pwd -P)"
 DATA=${TPWA_DATA:-/mnt/data/toon-pwa}; RUN=${TPWA_RUN:-/tmp}; INITTAB=${TPWA_INITTAB:-/etc/inittab}
+[ -z "$TZ" ] && [ "$(date +%z)" = +0000 ] && { TZ=CET-1CEST,M3.5.0,M10.5.0/3; export TZ; }   # zie cgi-common.sh
 TOON=${TOON_LOCAL:-http://127.0.0.1}; MODE=${1:-tekst}
 PORT=$(sed -n 's/.*updPort: *\([0-9]*\).*/\1/p' "$DIR/config.js" 2>/dev/null); PORT=${PORT:-8099}
 NC=0; NW=0; ITEMS=""; TXT=""
@@ -23,7 +24,7 @@ r() {
 }
 
 # ---- kritiek: zonder dit werkt de app niet ----
-MIS=""; for f in index.html sw.js config.js cgi-common.sh hw-common.sh slim-common.sh toon-monitor.sh reinstall.sh update-server.sh install.sh selftest.sh rollback.sh klimaat-common.sh cgi-klimaat.sh cgi-app.sh cgi-bxt.sh cgi-ts.sh cgi-hw.sh cgi-slim.sh; do
+MIS=""; for f in index.html sw.js config.js cgi-common.sh hw-common.sh slim-common.sh toon-monitor.sh reinstall.sh update-server.sh install.sh selftest.sh rollback.sh klimaat-common.sh cgi-klimaat.sh cgi-app.sh cgi-bxt.sh cgi-ts.sh cgi-hw.sh cgi-slim.sh push-common.sh thuis-common.sh waak-common.sh vakantie-common.sh cgi-gezin.sh cgi-push.sh cgi-thuis.sh cgi-waak.sh cgi-vakantie.sh poortwachter.sh; do
   [ -s "$DIR/$f" ] || MIS="$MIS $f"; done
 r bestanden kritiek "$([ -z "$MIS" ] && echo 0 || echo 1)" "$([ -z "$MIS" ] && echo "Alle bestanden van de app aanwezig" || echo "Ontbreekt:$MIS")"
 
@@ -55,6 +56,13 @@ F=$( (
   [ "$(vv_factor 5)" = 100 ] || echo vv_factor
   k_to 1 sleep 5; [ $? = 124 ] || echo k_to
   [ "$(printf '%s' "<a><b>7</b></a>" | sed -n 's/.*<b>\([^<]*\)<\/b>.*/\1/p')" = 7 ] || echo xml
+  # versie 4: uitleg van de kosten, ketelwacht en wie er thuis is, met een verzonnen maand waarvan het antwoord vaststaat
+  . "$DIR/hw-common.sh"; . "$DIR/slim-common.sh"; . "$DIR/thuis-common.sh"; . "$DIR/waak-common.sh"; . "$DIR/vakantie-common.sh"; . "$DIR/push-common.sh" || { echo vier-laden; exit; }
+  awk 'BEGIN{for(i=1;i<=20;i++){b=i%5;printf "202701%02d,2000,2000,%d,%d,8000,0,%.3f,2,300,15,20,1.6\n",i,b,2000+500*(18-b),(2000+500*(18-b))*0.0015}print "20270121,2000,2000,-8,15000,8000,0,22.5,2,300,15,20,1.6"}' > "$WD"
+  case "$(uitleg "")" in *'"helling":500.0'*'"weer":7.500'*'"gas":0.000'*) ;; *) echo uitleg ;; esac
+  [ "$(ketel_kijk | cut -d'|' -f2 | tr '\n' ' ')" = "ok ok ok " ] || echo ketelwacht
+  for i in 1 2 3 4; do echo "$(( $(date +%s) - i * 604800 )),$(date +%w),$((1040 + i * 5))"; done > "$THG"; [ "$(th_gewoon)" = 1050 ] || echo thuis
+  pu_ok https://fcm.googleapis.com/fcm/send/abcdefgh:ij && ! pu_ok https://192.168.1.1/fcm.googleapis.com/abcdefgh || echo push-adres
   rm -rf "$DATA"
 ) 2>/dev/null | tr '\n' ' ' | sed 's/ *$//')   # alleen de eigen foutwoorden tellen; stderr (bijv. 'Terminated' na het afbreken van sleep) niet
 r functies kritiek "$([ -z "$F" ] && echo 0 || echo 1)" "$([ -z "$F" ] && echo "Hulpfuncties rekenen goed met de BusyBox van deze Toon" || echo "Hulpfunctie geeft een fout antwoord: $F")"
@@ -82,6 +90,8 @@ if [ "$MODE" = tekst ] || [ "$MODE" = json ]; then
   [ "$(date +%s)" -gt 1760000000 ]; r klok waarschuwing $? "Klok van de Toon staat goed ($(date '+%d-%m-%Y %H:%M'))"
   D=$(df -k "$DATA" 2>/dev/null | awk 'NR>1{v=$(NF-2)} END{print int(v/1024)}'); [ "${D:-0}" -ge 20 ]; r opslag waarschuwing $? "Vrije opslag op /mnt/data: ${D:-?} MB"
   M=$(awk '/^MemAvailable:/{a=$2} /^MemFree:/{f=$2} END{print int((a?a:f)/1024)}' /proc/meminfo 2>/dev/null); [ "${M:-0}" -ge 15 ]; r geheugen waarschuwing $? "Vrij geheugen: ${M:-?} MB"
+  ( . "$DIR/cgi-common.sh"; hulp && "$HB" sleutel "$RUN/tpwa-selftest.k" >/dev/null 2>&1; x=$?; rm -f "$RUN/tpwa-selftest.k"; exit $x ); r hulp waarschuwing $? "Hulpprogramma voor meldingen en aanwezigheid werkt"
+  ( sh "$DIR/poortwachter.sh" ping ); r poort waarschuwing $? "Rechten voor gezinsleden: $(grep -q '^AAN=1$' "$DATA/gezin.conf" 2>/dev/null && echo "poortwachter draait" || echo "staan uit")"
   # ---- info ----
   BB=$(busybox 2>&1 | sed -n 's/^BusyBox \(v[0-9.]*\).*/\1/p' | head -n1)
   r busybox info 0 "BusyBox ${BB:-onbekend}$(type command >/dev/null 2>&1 || echo ", zonder 'command' (de scripts gebruiken het niet)")"

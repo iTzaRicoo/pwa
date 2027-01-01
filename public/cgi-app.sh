@@ -13,7 +13,7 @@
 DIR=__DIR__
 . "$DIR/cgi-common.sh"
 json_hdr
-check_access
+check_access; recht app "$(arg op)"
 R=${TPWA_RUN:-/tmp}; QAPPS=${TPWA_ROOT:-}/qmf/qml/apps; NC=$DATA/notify.conf
 tsc_running() { [ -n "$(pids /usr/bin/tsc)" ]; }
 firmware() { for f in ${TPWA_ROOT:-}/var/lib/opkg/info/base-nxt-*.control ${TPWA_ROOT:-}/usr/lib/opkg/info/base-nxt-*.control ${TPWA_ROOT:-}/var/lib/opkg/info/base-qb2-*.control ${TPWA_ROOT:-}/usr/lib/opkg/info/base-qb2-*.control; do [ -f "$f" ] && { sed -n 's/^Version: *\([0-9.]*\).*/\1/p' "$f" | head -n1; return; }; done; }
@@ -57,7 +57,7 @@ case "$(arg op)" in
     U=$(conf NTFY_URL)
     printf '{"ok":true,"url":"%s"' "$U"
     for k in LOW_TEMP DROP LOW_PRESSURE LOW_BATTERY; do printf ',"%s":"%s"' $k "$(conf $k)"; done
-    for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM; do v=$(conf NOTIFY_$k); printf ',"NOTIFY_%s":%s' $k "${v:-1}"; done
+    for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM THUIS WACHT VAK; do v=$(conf NOTIFY_$k); printf ',"NOTIFY_%s":%s' $k "${v:-1}"; done
     printf '}\n' ;;
   notify_set)
     # alles streng controleren: notify.conf wordt door de monitor als shell ingelezen
@@ -69,7 +69,7 @@ case "$(arg op)" in
     {
       echo "# Ingesteld via de app ($(date '+%F %T')). Met de hand aanpassen mag ook."
       echo "NTFY_URL=\"$U\""; echo "LOW_TEMP=${LT:-800}"; echo "DROP=${DR:-150}"; echo "LOW_PRESSURE=${LP:-1.0}"; echo "LOW_BATTERY=${LB:-20}"
-      for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM; do v=$(arg NOTIFY_$k); [ "$v" = 0 ] || v=1; echo "NOTIFY_$k=$v"; done
+      for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM THUIS WACHT VAK; do v=$(arg NOTIFY_$k); [ "$v" = 0 ] || v=1; echo "NOTIFY_$k=$v"; done
     } > "$NC.t" && mv "$NC.t" "$NC" && chmod 600 "$NC"
     echo '{"ok":true,"op":"notify_set"}' ;;
   notify_test)

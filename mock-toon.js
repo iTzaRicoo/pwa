@@ -318,7 +318,7 @@ function createMockToon(opts = {}) {
   }
   S.apps = { toonstore: '5.2.3', boilerstatus: '1.0.0', toonopafstand: '1.0.0' }; S.appJob = null;
   S.notify = { url: '', LOW_TEMP: 800, DROP: 150, LOW_PRESSURE: '1.0', LOW_BATTERY: 20 }; S.notifyLog = [];
-  const NK = ['SMOKE', 'PRESSURE', 'COLD', 'DROPN', 'BOILER', 'METER', 'WATER', 'WEEKLY', 'TS', 'PRICE', 'SLIM'];
+  const NK = ['SMOKE', 'PRESSURE', 'COLD', 'DROPN', 'BOILER', 'METER', 'WATER', 'WEEKLY', 'TS', 'PRICE', 'SLIM', 'THUIS', 'WACHT', 'VAK'];
   function appCgi(q) {
     if (S.appJob && now() - S.appJob.t > 8000) { S.appJob.i.forEach(p => { const m = p.match(/^(.*)-([0-9.]+)$/); S.apps[m[1]] = m[2]; }); S.appJob.d.forEach(f => delete S.apps[f]); S.appJob = null; }
     const fail = e => ({ ok: false, error: e });
@@ -482,6 +482,8 @@ function createMockToon(opts = {}) {
     }
   }
 
+  const vier = require('./mock-vier')(S, now);
+
   // request(path, query) -> {status, type, body}
   function request(path, query) {
     S.log.push(path + (query ? '?' + query : ''));
@@ -505,6 +507,7 @@ function createMockToon(opts = {}) {
       if (name === 'app') return { status: 200, type: 'application/json', body: JSON.stringify(appCgi(q)) };
       if (name === 'hw') return { status: 200, type: 'application/json', body: JSON.stringify(hwCgi(q)) };
       if (name === 'slim') return { status: 200, type: 'application/json', body: JSON.stringify(slimCgi(q)) };
+      if (/^(gezin|push|thuis|waak|vakantie)$/.test(name)) return { status: 200, type: 'application/json', body: JSON.stringify(vier(name, q)) };
       if (name === 'klimaat') return { status: 200, type: 'application/json', body: JSON.stringify(klimaatCgi(q)) };
       if (name === 'update') return { status: 200, type: 'text/plain', body: 'started\n' };
       return { status: 404, type: 'text/plain', body: 'not found' };

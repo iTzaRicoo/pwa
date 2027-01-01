@@ -13,10 +13,13 @@ P=$(cat "$RUN/tpm.pid" 2>/dev/null); [ -n "$P" ] && tr '\000' ' ' < "/proc/$P/cm
 hw_conf; [ "$HW_INJ" = 1 ] && hw_inject_stop
 # wat de stooklijn aan de ketel veranderde terugzetten (maximale aanvoertemperatuur van voor de stooklijn)
 [ -f "$DIR/klimaat-common.sh" ] && { . "$DIR/klimaat-common.sh"; klimaat_uit "app verwijderd" >> "$L" 2>&1; }
+# stond de verwarming op Weg omdat iedereen weg was, of waren we aan het opwarmen voor je terugkomst: het programma weer laten lopen
+[ -f "$DIR/thuis-common.sh" ] && { . "$DIR/thuis-common.sh"; th_terug "app verwijderd" >> "$L" 2>&1; [ -f "$DATA/vakantie.terug" ] && { th_zet 1 1; rm -f "$DATA/vakantie.terug"; }; }
 # een lopende Boost stopt anders nooit meer
 [ -f "$DATA/boost" ] && { read -r _e _n _d SP PS AS < "$DATA/boost"; boost_terug "${TOON_LOCAL:-http://127.0.0.1}" "$SP" "$PS" "$AS" && echo "Boost beëindigd" >> "$L"; rm -f "$DATA/boost"; }
 mkdir -p "$SR" "$SA"; [ -f "$SC" ] && while IFS=, read -r id aan srt typ dev nm rest; do [ -n "$id" ] && [ -f "$SA/$id" ] && sl_off "$id" "$typ" "$dev" "$nm" "app verwijderd" >> "$L" 2>&1; done < "$SC"
 # 2. Tailscale en de app-diensten
+[ -f "$DIR/poortwachter.sh" ] && sh "$DIR/poortwachter.sh" stop
 [ -x "$DATA/ts/bin/tailscaled" ] && sh "$DIR/tailscale.sh" remove >> "$L" 2>&1
 PORT=$(sed -n 's/.*updPort: *\([0-9]*\).*/\1/p' "$DIR/config.js"); PORT=${PORT:-8099}
 for p in $(pids "httpd -p $PORT "); do kill "$p" 2>/dev/null; done
@@ -28,7 +31,7 @@ WN=$(cat "$DATA/webname" 2>/dev/null | tr -cd 'A-Za-z0-9_-'); W="$ROOT/qmf/www/$
 T=0; for d in "$ROOT/qmf/qml/apps/toonopafstand" "$ROOT"/qmf/qml/apps/toonopafstand-*; do [ -L "$d" ] && { rm -f "$d"; T=1; continue; }; [ -f "$d/ToonopafstandApp.qml" ] && { rm -rf "${d:?}"; T=1; }; done
 # 4. bestanden
 if [ "$1" = alles ]; then rm -rf "${DATA:?}"
-else for x in app app.old app-vorige www8099 bin ts token tile.json toonstore selftest.json rollback.json; do rm -rf "${DATA:?}/$x"; done; fi
+else for x in app app.old app-vorige www8099 bin ts token tile.json toonstore selftest.json rollback.json push.csv push.sleutel gezin.sleutels; do rm -rf "${DATA:?}/$x"; done; fi
 echo "$(date '+%F %T') klaar" >> "$L"
 [ $T = 1 ] && [ -z "$ROOT" ] && { sleep 1; killall -9 qt-gui 2>/dev/null; }
 exit 0

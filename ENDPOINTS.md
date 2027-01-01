@@ -214,6 +214,25 @@ Externe bronnen: `https://public.api.energyzero.nl/public/v1/prices?energyType=E
 
 Let op: `bxt` op de Toon 2 schrijft het XML-antwoord naar **stderr**; lees dus met `2>&1`.
 
+### cgi-bin/gezin, push, thuis, waak, vakantie (versie 4)
+
+Alle met `tok=`. Zijn er rechten ingesteld, dan bepaalt `nodig()` in `cgi-common.sh` wat een opdracht vraagt; wat daar niet staat is alleen voor de beheerder. `sl=<sleutel>` is de sleutel van een telefoon waarop de code is ingevuld.
+
+| Dienst | `op=` | Doet |
+|---|---|---|
+| `gezin` | `wie`, `get`, `set`, `code`, `vergeet` | eigen rechten, alles lezen, instellen (`aan, thuis, alg, l1..l12, r1.., n1.., code`), code invullen (vijf pogingen per kwartier), telefoon vergeten |
+| `push` | `get`, `aan`, `uit`, `soort`, `test`, `lijst`, `weg` | Web Push: openbare sleutel (VAPID), telefoon aanmelden met `ep, p, a`, soorten uitzetten, proefmelding. Alleen adressen van Google, Apple, Mozilla en Microsoft |
+| `thuis` | `get`, `erbij`, `weg`, `naam`, `set` | wie er is, deze telefoon toevoegen (alleen vanaf de wifi), instellen (`aan, min, vv`) |
+| `thuis` | `stand&k=<eigen sleutel>&stand=weg\|onderweg\|thuis` | zonder token, voor een snelkoppeling; kan verder niets |
+| `waak` | `get`, `dag&d=jjjjmmdd` | uitleg van een dag, de laatste 30 dagen, ketelwacht |
+| `vakantie` | `get`, `set&warm&wacht` | warm terug en vakantiewacht; de vakantie zelf staat op de Toon (`SetHoliday`) |
+
+**Poortwachter** (`poortwachter.sh`, `tpwa-httpd -r 80 -g gezin.csv`): alleen met rechten aan. `tailscale serve` wijst dan naar `127.0.0.1:8098`. Die leest `Tailscale-User-Login` (door Tailscale gezet; een meegestuurde wordt verwijderd), laat lezen, bedienen of alles door naar lighttpd, en geeft de scripts `TPWA_ROL` mee. Een verzoek dat niet precies herkend wordt is beheer.
+
+**Aanwezigheid**: `tpwa-hulp wek <adressen>` stuurt elke minuut een leeg UDP-pakketje; een minuut later zegt `/proc/net/arp` (vlag `0x2`) wie er antwoordde. Weg = `changeSchemeState&state=8&temperatureState=3`, terug = `state=1`.
+
+**dag.csv**: `ymd,tin,tset,tbuiten,gas,in,uit,egas,estroom,brand,starts,vraag,druk`, één regel per dag; de eerste keer 30 dagen terug uit `hcb_rrd` (`5yrhours`, met `from` en `to`). Buiten: Open-Meteo `daily=temperature_2m_mean`.
+
 ### cgi-bin/update
 
 Start `update.sh` (een nieuwe release van GitHub). Antwoordt `started`, `busy` of `denied`.

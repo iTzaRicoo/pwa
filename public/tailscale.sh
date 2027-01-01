@@ -153,8 +153,13 @@ do_serve() {
   running || fail "Tailscale draait niet."
   phase https
   rm -f $EN
+  # met rechten voor gezinsleden gaat alles via de poortwachter (poortwachter.sh, 127.0.0.1:8098), die weet wie er vraagt
+  DOEL=80; grep -q '^AAN=1$' "$DATA/gezin.conf" 2>/dev/null && { sh "$DIR/poortwachter.sh" ping || sh "$DIR/poortwachter.sh" start >>$LOG 2>&1; DOEL=8098; }
+  # wees nu nog een andere weg (met of zonder poortwachter), dan eerst schoon beginnen: anders blijft /cgi-bin eromheen lopen
+  AND=8098; [ $DOEL = 8098 ] && AND='80(99)?'
+  tsc serve status 2>/dev/null | grep -qE "127\\.0\\.0\\.1:$AND(\$|[^0-9])" && tsc serve reset >>$LOG 2>&1
   # zonder ingeschakelde HTTPS-certificaten wacht 'serve' en geeft het een toestemmingslink
-  ( tsc serve --bg --https=443 http://127.0.0.1:80 >$R/tpts.serve 2>&1 ) </dev/null &
+  ( tsc serve --bg --https=443 http://127.0.0.1:$DOEL >$R/tpts.serve 2>&1 ) </dev/null &
   P=$!; i=0
   while kill -0 $P 2>/dev/null && [ $i -lt 20 ]; do
     U=$(grep -o 'https://login.tailscale.com/[^ ]*' $R/tpts.serve | head -n1)
@@ -166,8 +171,8 @@ do_serve() {
     wait $P   # klaar zodra de gebruiker HTTPS heeft aangezet
     rm -f $EN
   fi
-  tsc serve --bg --https=443 --set-path=/cgi-bin http://127.0.0.1:8099/cgi-bin >>$LOG 2>&1
-  if tsc serve status 2>/dev/null | grep -qE '127\.0\.0\.1:80($|[^0-9])'; then phase klaar; sh "$DIR/reinstall.sh" tile 2>/dev/null; else fail "HTTPS-doorverwijzing niet gelukt: $(tail -n3 $R/tpts.serve | tr '\n' ' ')"; fi
+  [ $DOEL = 8098 ] || tsc serve --bg --https=443 --set-path=/cgi-bin http://127.0.0.1:8099/cgi-bin >>$LOG 2>&1
+  if tsc serve status 2>/dev/null | grep -qE "127\.0\.0\.1:$DOEL(\$|[^0-9])"; then phase klaar; sh "$DIR/reinstall.sh" tile 2>/dev/null; else fail "HTTPS-doorverwijzing niet gelukt: $(tail -n3 $R/tpts.serve | tr '\n' ' ')"; fi
 }
 
 do_status() {

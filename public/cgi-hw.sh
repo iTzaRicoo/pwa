@@ -14,7 +14,7 @@ DIR=__DIR__
 . "$DIR/cgi-common.sh"
 . "$DIR/hw-common.sh"
 json_hdr
-check_access
+check_access; recht hw "$(arg op)"
 hw_conf
 
 TOON=${TOON_LOCAL:-http://127.0.0.1}

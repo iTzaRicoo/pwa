@@ -7,24 +7,29 @@
 # - maakt dagelijks een back-up van de configuratie, werkt Tailscale bij en waarschuwt voor key expiry,
 # - haalt de stroomprijzen op (dynamisch contract) en schakelt stekkers op zonnestroom of goedkope uren,
 # - meldt 's nachts mogelijke waterlekkage (ToonWater) en stuurt op zondagavond een weekrapport,
+# - iedereen weg: verwarming op Weg, en terug als er iemand thuiskomt (thuis-common.sh),
+# - elke dag een regel voor de uitleg van de kosten en de ketelwacht (waak-common.sh), en de vakantiewacht,
 # - stooklijn: maximale aanvoertemperatuur volgens de buitentemperatuur (alleen met OpenTherm), en
 #   slim voorverwarmen met de geleerde opwarmsnelheid en de weersverwachting (klimaat-common.sh).
 # Elke soort melding staat aan of uit met NOTIFY_<SOORT>=1/0 (in te stellen in de app, Menu > Meldingen).
 # Instellingen: /mnt/data/toon-pwa/notify.conf (voorbeeld: notify.conf.example in de app-map).
 DIR="$(cd "$(dirname "$0")" && pwd -P)"; DATA=${TPWA_DATA:-/mnt/data/toon-pwa}; mkdir -p "$DATA"
 [ -f "$DIR/notify.conf" ] && [ ! -f "$DATA/notify.conf" ] && mv "$DIR/notify.conf" "$DATA/notify.conf"
+. "$DIR/cgi-common.sh"   # tijdzone, en hulp(): het eigen hulpprogramma
 TOON=${TOON_URL:-http://127.0.0.1}; LOG=${LOG:-/tmp/toon-climate.log}; PERS=${PERS:-/mnt/data/toon-pwa-climate.log}
 SLEEP=${SLEEP:-60}; MAXLOOPS=${MAXLOOPS:-0}
 # Meldingsinstellingen: elke ronde opnieuw lezen, zodat een wijziging in de app meteen geldt.
 ENV_NTFY=${NTFY_URL:-}
 loadconf() {
   NTFY_URL=$ENV_NTFY; LOW_TEMP=800; DROP=150; LOW_PRESSURE=1.0; LOW_BATTERY=20
-  for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM; do eval "NOTIFY_$k=1"; done
+  for k in SMOKE PRESSURE COLD DROPN BOILER METER WATER WEEKLY TS PRICE SLIM THUIS WACHT VAK; do eval "NOTIFY_$k=1"; done
   [ -f "$DATA/notify.conf" ] && . "$DATA/notify.conf"
 }
 loadconf
 VER=$(cat "$DIR/version.txt" 2>/dev/null)
-on() { eval "[ \"\${NOTIFY_$1}\" = 1 ]"; }
+# on SOORT: staat dit aan? Onthoudt ook over welke soort het gaat, zodat elke telefoon zelf kan kiezen (push-common.sh)
+SK=""
+on() { SK=$1; eval "[ \"\${NOTIFY_$1}\" = 1 ]"; }
 PID=${PID:-${TPWA_RUN:-/tmp}/tpm.pid}; ST=${ST:-${TPWA_RUN:-/tmp}/tpm}
 [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null && exit 0
 echo $$ > "$PID"; echo "$VER" > "${PID%.pid}.ver"; trap 'rm -f "$PID"' EXIT
@@ -32,11 +37,13 @@ mkdir -p "$ST"; ln -sf "$LOG" "$DIR/climate.log" 2>/dev/null
 [ -s "$PERS" ] && [ ! -s "$LOG" ] && cp "$PERS" "$LOG"
 val() { echo "$J" | sed -n "s/.*\"$1\":\"\\([^\"]*\\)\".*/\\1/p"; }
 fld() { echo "$1" | sed -n "s/.*\"$2\": *\"\\{0,1\\}\\([^\",}]*\\)\"\\{0,1\\}.*/\\1/p" | head -n1; }
-# send titel tekst [ntfy-acties] [prioriteit 1-5] [tags]: ook vastgelegd in notify.log (Menu > Logboek).
+# send titel tekst [ntfy-acties] [prioriteit 1-5] [tags] [pagina]: ook vastgelegd in notify.log (Menu > Logboek).
 # Prioriteit 5 (rookalarm) gaat in ntfy ook af als de telefoon op stil staat (als dat daar aan staat).
 send() {
   echo "$(date '+%F %T') $1: $2" >> "$DATA/notify.log"; [ $(wc -l < "$DATA/notify.log") -gt 300 ] && { tail -n 200 "$DATA/notify.log" > "$DATA/notify.log.t"; mv "$DATA/notify.log.t" "$DATA/notify.log"; }
-  [ -n "$NTFY_URL" ] || return 0
+  PG=$6; PS=0; push_stuur "$1" "$2" "$SK" "${4:-3}" "$PG" || PS=1
+  [ $PS = 1 ] && [ "${4:-3}" -ge 4 ] && { sleep 5; push_stuur "$1" "$2" "$SK" "$4" "$PG" && PS=0; }
+  [ -n "$NTFY_URL" ] || { [ $PS = 0 ] || { echo "$(date '+%F %T') (versturen mislukt)" >> "$DATA/notify.log"; return 1; }; return 0; }
   A3=$3; P4=${4:-3}; T5=$5; M2=$2
   set -- -H "Title: $1" -H "Priority: $P4"; [ -n "$A3" ] && set -- "$@" -H "Actions: $A3"; [ -n "$T5" ] && set -- "$@" -H "Tags: $T5"
   # belangrijke meldingen: tot drie keer proberen (bijv. bij een korte wifi-storing)
@@ -46,7 +53,7 @@ send() {
     curl -s -f -m 15 --cacert "$DIR/cacert.pem" "$@" --data-raw "$M2" "$NTFY_URL" >/dev/null 2>&1 && return 0
     R=$((R - 1)); [ $R -gt 0 ] && sleep 5
   done
-  echo "$(date '+%F %T') (versturen mislukt)" >> "$DATA/notify.log"; return 1
+  echo "$(date '+%F %T') (versturen via ntfy mislukt)" >> "$DATA/notify.log"; [ $PS = 0 ] && [ -s "$DATA/push.csv" ]   # kwam het wel aan op de telefoons, dan niet nog eens
 }
 # basisadres van de Toon via Tailscale (voor actieknoppen in meldingen); leeg zonder Tailscale.
 # Actieknoppen gebruiken alleen de gewone Toon-API (geen token): het token gaat nooit via ntfy.
@@ -95,7 +102,6 @@ zwave() {
 
 # CV-waterdruk: van de Boilerstatus-app, anders uit hcb_rrd
 pressure() {
-  on PRESSURE || return 0
   P=""
   BV=${BOILERVALUES:-/var/volatile/tmp/boilervalues.txt}; [ -f "$BV" ] && P=$(sed -n 's/.*"boilerPressure": *\([0-9.]*\).*/\1/p' "$BV")
   if [ -z "$P" ]; then F=$(( $(date +%s) - 1800 ))
@@ -105,6 +111,7 @@ pressure() {
   [ -n "$P" ] || P=$(curl -s -m 10 "$TOON/happ_thermstat?action=printTableInfo" | tr '}' '\n' | sed -n "s/.*'dataId':'18' *, *'value0':'\([0-9A-Fa-f][0-9A-Fa-f]\)' *, *'value1':'\([0-9A-Fa-f][0-9A-Fa-f]\)' *, *'updated':'\([1-9][0-9]*\)'.*/\1 \2/p" | head -n 1 | { read -r a b && [ -n "$b" ] && awk -v h=$((0x$a)) -v l=$((0x$b)) 'BEGIN{printf "%.2f", h+l/256}'; })
   [ -n "$P" ] || return 0
   lt 0 "$P" || return 0                        # 0 = geen meting
+  druk_noteer "$P"; on PRESSURE || return 0
   if lt "$P" "$LOW_PRESSURE"; then cool pressure 21600 && send "Toon: CV-druk laag" "De waterdruk van de CV is $P bar. Vul bij tot ongeveer 1,5 bar."; fi
 }
 
@@ -132,6 +139,8 @@ watch8099() {
   [ -z "$TPWA_NOWATCH" ] || return 0
   if curl -s -m 5 "http://127.0.0.1:$PORT/cgi-bin/ts?op=ping" | grep -q '"ok"'; then HF=0; else HF=$((HF+1)); fi
   [ $HF -ge 2 ] && { HF=0; echo "$(date) geen antwoord op poort $PORT: opnieuw starten" >> "${TPWA_RUN:-/tmp}/toon-pwa-server.log"; sh "$DIR/update-server.sh" >/dev/null 2>&1; }
+  # de poortwachter (rechten voor gezinsleden): zonder hem is de app buitenshuis niet te bereiken
+  sh "$DIR/poortwachter.sh" ping || { echo "$(date) poortwachter weg: opnieuw starten"; sh "$DIR/poortwachter.sh" start; } >> "${TPWA_RUN:-/tmp}/toon-pwa-server.log" 2>&1
 }
 
 # één keer per dag: Tailscale bijwerken en waarschuwen als de Toon binnenkort opnieuw moet inloggen
@@ -182,6 +191,8 @@ weekly() {
 . "$DIR/slim-common.sh"
 # Stooklijn (alleen met OpenTherm) en slim voorverwarmen: zie klimaat-common.sh
 . "$DIR/klimaat-common.sh"; KCLIM=$LOG
+# Meldingen van de app zelf, wie er thuis is, kosten uitgelegd en ketelwacht, en de vakantiewacht
+. "$DIR/push-common.sh"; . "$DIR/thuis-common.sh"; . "$DIR/waak-common.sh"; . "$DIR/vakantie-common.sh"
 # Werkkopie in RAM ($HWR), elk half uur en elk uur naar /mnt/data: spaart het flashgeheugen van de Toon.
 hwsave() { for f in 5min.csv water5.csv; do [ -s "$HWR/$f" ] && cp "$HWR/$f" "$HWD/$f.t" && mv "$HWD/$f.t" "$HWD/$f"; done; return 0; }
 hwtrim() { [ -s "$1" ] && awk -F, -v t="$2" '$1>=t' "$1" > "$1.t" && mv "$1.t" "$1"; return 0; }
@@ -226,6 +237,7 @@ while :; do
   hwlog
   zwave                              # los van de thermostaat: een rookalarm mag nooit wachten
   prijs_tick; slim_tick              # na hwlog en zwave: die lezen de meter en de stekkers
+  thuis_tick; [ $((r % 5)) -eq 2 ] && vak_tick   # iedereen weg, en de vakantie: voor het voorverwarmen
   klimaat_tick                       # stooklijn (hooguit elke 15 min) en voorverwarmen (elke minuut)
   [ $((r % 5)) -eq 1 ] && boilerfault
   [ $((r % 3)) -eq 0 ] && watch8099
@@ -250,6 +262,7 @@ while :; do
     fi
     n=$((n + 1))
     [ $((n % 10)) -eq 1 ] && pressure
+    dag_tick; [ $((n % 5)) -eq 4 ] && ketel_tick
     [ $((n % 60)) -eq 1 ] && { sh "$DIR/reinstall.sh" tile 2>/dev/null; daily; weekly; }
     [ $((n % 10)) -eq 3 ] && night     # vaker kijken: een ronde duurt iets langer dan een minuut, dus "elk uur" kon het uur van vier missen
     [ $((n % 30)) -eq 0 ] && cp "$LOG" "$PERS" 2>/dev/null

@@ -23,6 +23,13 @@ say "terugzetten: ${NU:-?} -> ${OUD:-?} ($REDEN)"
 if [ -f "$APP/klimaat-common.sh" ] && [ -f "$APP/cgi-common.sh" ] && [ ! -f "$PREV/klimaat-common.sh" ]; then
   ( DIR=$APP; . "$APP/cgi-common.sh"; . "$APP/klimaat-common.sh"; klimaat_uit "terugzetten naar ${OUD:-de vorige versie}" ) >> "$LOG" 2>&1
 fi
+# kent die versie 'iedereen weg', de vakantiewacht en de rechten voor gezinsleden niet: de verwarming weer volgens het
+# programma, en de weg van buiten weer rechtstreeks (zonder poortwachter is de app anders buitenshuis onbereikbaar)
+RECHT=0
+if [ -f "$APP/thuis-common.sh" ] && [ ! -f "$PREV/thuis-common.sh" ]; then
+  ( DIR=$APP; on() { return 1; }; . "$APP/cgi-common.sh"; . "$APP/hw-common.sh"; . "$APP/slim-common.sh"; . "$APP/klimaat-common.sh"; . "$APP/thuis-common.sh"; th_terug "terugzetten naar ${OUD:-de vorige versie}"; [ -f "$DATA/vakantie.terug" ] && { th_zet 1 1; rm -f "$DATA/vakantie.terug"; } ) >> "$LOG" 2>&1
+  grep -q '^AAN=1$' "$DATA/gezin.conf" 2>/dev/null && RECHT=1; sh "$APP/poortwachter.sh" stop
+fi
 # 2. instellingen uit de app-map meenemen
 cp "$APP/config.js" "$PREV/config.js" 2>/dev/null
 sed -i "s/auto: *true/auto:false/" "$PREV/config.js" 2>/dev/null
@@ -39,4 +46,5 @@ chmod +x "$APP"/*.sh 2>/dev/null
 printf '{"van":"%s","naar":"%s","tijd":%s,"auto":%s,"reden":"%s"}\n' "$NU" "$OUD" "$(date +%s)" "$AUTO" "$REDEN" > "$DATA/rollback.json"
 # 4. diensten en bewaking van de teruggezette versie starten (de bewaking ziet de andere versie en herstart)
 sh "$APP/reinstall.sh" && say "teruggezet: app ${OUD:-?} draait weer"
+[ $RECHT = 1 ] && [ -x "$DATA/ts/bin/tailscale" ] && { sh "$APP/tailscale.sh" serve >/dev/null 2>&1; say "let op: deze versie kent geen rechten voor gezinsleden; iedereen met toegang kan nu alles"; }
 exit 0

@@ -12,7 +12,7 @@ DIR=__DIR__
 . "$DIR/hw-common.sh"
 . "$DIR/slim-common.sh"
 json_hdr
-check_access
+check_access; recht slim "$(arg op)"
 on() { return 1; }   # meldingen stuurt alleen de bewaking
 bool() { [ "$1" = 1 ] && echo true || echo false; }
 okid() { echo "$1" | grep -qE '^r[0-9]{1,4}$'; }

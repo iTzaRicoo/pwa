@@ -87,7 +87,7 @@ p_need() { # vandaag / morgen / niets
 # p_text MIDDERNACHT: bericht over de prijzen van die dag; leeg als er niets bijzonders is (tenzij P_DAG=1)
 p_text() {
   pawk -F, -v a="$1" -v z="$(( $1 + 86400 ))" -v L="$P_LIM" -v D="$P_DAG" "$AWKL"'
-  function rng(f, i,s,e,o){s="";for(i=1;i<=n;i++){if(f=="L"?A[i]<=L+0:M[i]<0){if(s=="")s=T[i];e=T[i]+3600}else if(s!=""){o=o (o?", ":"") hh(s) "-" hh(e);s=""}}if(s!="")o=o (o?", ":"") hh(s) "-" hh(e);return o}
+  function rng(f, i,s,e,o){s="";for(i=1;i<=n;i++){if(f=="L"?A[i]<=L+0:M[i]<0){if(s=="")s=T[i];e=T[i]+3600}else if(s!=""){if(o!="")o=o ", ";o=o hh(s) "-" hh(e);s=""}}if(s!=""){if(o!="")o=o ", ";o=o hh(s) "-" hh(e)}return o}
   $1>=a&&$1<z{n++;T[n]=$1;M[n]=$2+0;A[n]=allin($1,$2)}
   END{if(n<20)exit; mx=1;for(i=2;i<=n;i++)if(A[i]>A[mx])mx=i; b=0;for(i=1;i+2<=n;i++){s=A[i]+A[i+1]+A[i+2];if(!b||s<bs){b=i;bs=s}}
     lo=rng("L");ne=rng("N"); if(D+0==0&&lo==""&&ne=="")exit

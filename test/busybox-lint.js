@@ -138,6 +138,12 @@ for (const f of fs.readdirSync(path.join(ROOT, 'public')).filter(f => f.endsWith
   for (const m of fs.readFileSync(path.join(ROOT, 'public', f), 'utf8').matchAll(/(?:^\s*|[;&{]\s*)([A-Za-z_][\w]*)\s*\(\)\s*\{/gm)) FUNCS.add(m[1]);
 
 const errors = [];
+// In awk-programma's (die hieronder als tekst tellen): dingen die op een computer werken en op de Toon stil misgaan. Gezien op een echte Toon, 1-1-2027
+for (const f of fs.readdirSync(path.join(ROOT, 'public')).filter(f => f.endsWith('.sh'))) fs.readFileSync(path.join(ROOT, 'public', f), 'utf8').split('\n').forEach((l, i) => {
+  if (/^\s*#/.test(l)) return;
+  if (/[A-Za-z_]\w* \([A-Za-z_]\w*\s*\?[^)]/.test(l)) errors.push(`${f}:${i + 1}: awk: 'naam (x?..' leest de Toon als een functie-aanroep; zet de keuze ervoor in een eigen opdracht`);
+  if (/[)\]\w]\^[0-9]/.test(l) && !/grep|sed |case |\[\^/.test(l)) errors.push(`${f}:${i + 1}: awk: machtsverheffen kan niet op elke Toon; vermenigvuldig`);
+});
 const BAD = [
   [/\bcommand\s+-[vV]\b|(^|[;&|(]\s*)command\s/, "'command' bestaat niet in de sh van de Toon (BusyBox 1.27.2); gebruik 'type x >/dev/null 2>&1' of 'which'"],
   [/\bhead\s+-c/, "'head -c' kent BusyBox 1.27.2 niet; gebruik dd bs=1 count=N"],

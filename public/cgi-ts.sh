@@ -5,7 +5,7 @@
 DIR=__DIR__
 . "$DIR/cgi-common.sh"
 json_hdr
-check_access
+check_access; recht ts "$(arg op)"
 bg() { ( sh "$DIR/tailscale.sh" "$1" >> ${TPWA_RUN:-/tmp}/tpts.log 2>&1 </dev/null & ) ; echo "{\"ok\":true,\"op\":\"$1\",\"started\":true}"; }
 case "$(arg op)" in
   info)

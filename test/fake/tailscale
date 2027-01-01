@@ -13,7 +13,9 @@ case "$1" in
   logout) rm -f $F/loggedin $F/upcalled $F/serve ;;
   serve)
     if [ "$2" = status ]; then [ -f $F/serve ] || exit 0; if [ "$3" = --json ]; then echo '{"TCP":{"443":{"HTTPS":true}}}'; else cat $F/serve; fi; exit 0; fi
+    [ "$2" = reset ] && { rm -f $F/serve; exit 0; }
+    for d in "$@"; do :; done
     case "$*" in *set-path=/cgi-bin*) echo "|-- /cgi-bin proxy http://127.0.0.1:8099/cgi-bin" >> $F/serve; exit 0;; esac
     if [ ! -f $F/httpsok ]; then printf 'Serve is not enabled on your tailnet.\nTo enable, visit:\n\n         https://login.tailscale.com/f/serve?node=fake\n'; while [ ! -f $F/httpsok ]; do sleep 1; done; fi
-    printf 'https://toon.tail1234.ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:80\n' > $F/serve ;;
+    printf 'https://toon.tail1234.ts.net (tailnet only)\n|-- / proxy %s\n' "$d" > $F/serve ;;
 esac

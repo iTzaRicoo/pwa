@@ -14,7 +14,7 @@ const TOKEN = process.env.CGI_TOKEN || (MOCK ? MOCK.token : '');
 const AUTH = process.env.AUTH_USER && process.env.AUTH_PASS ? 'Basic ' + Buffer.from(process.env.AUTH_USER + ':' + process.env.AUTH_PASS).toString('base64') : null;
 
 // Alleen deze paden gaan naar de Toon (zie ENDPOINTS.md)
-const OK = /^\/(happ_thermstat|happ_pwrusage|hdrv_zwave|hcb_rrd|hcb_config)(\?|$)|^\/tsc\/sensors(\?|$)|^\/boilerstatus\/boilervalues\.txt(\?|$)|^\/cgi\/(bxt|ts|app|hw|slim|klimaat|update)(\?|$)/;
+const OK = /^\/(happ_thermstat|happ_pwrusage|hdrv_zwave|hcb_rrd|hcb_config)(\?|$)|^\/tsc\/sensors(\?|$)|^\/boilerstatus\/boilervalues\.txt(\?|$)|^\/cgi\/(bxt|ts|app|hw|slim|klimaat|gezin|push|thuis|waak|vakantie|update)(\?|$)/;
 const MIME = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain;charset=utf-8', '.log': 'text/plain', '.pem': 'text/plain' };
 

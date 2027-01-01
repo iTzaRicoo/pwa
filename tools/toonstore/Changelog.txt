@@ -1,3 +1,9 @@
+4.0.0
+- Meldingen van de app zelf, zonder aparte app.
+- Wie is er thuis: verwarming op Weg als iedereen weg is.
+- Waarom zoveel: uitleg waarom een dag duurder was.
+- Ketelwacht, warm terug van vakantie en rechten voor gezinsleden.
+- Hersteld: melding goedkope stroom morgen, en de tijd op een Toon 1.
 3.9.1
 - Temperatuurknoppen: te snel tikken kon de thermostaat op 6 graden zetten.
 - Boost gaat altijd terug, ook na een storing of bij verwijderen.

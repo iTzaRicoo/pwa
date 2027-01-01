@@ -7,7 +7,7 @@ DIR=__DIR__
 . "$DIR/cgi-common.sh"
 . "$DIR/hw-common.sh"
 json_hdr
-check_access
+check_access; recht bxt "$(arg op)"
 
 BXT=${BXT_BIN:-/qmf/bin/bxt}; [ -x "$BXT" ] || BXT=/HCBv2/bin/bxt
 TOON=${TOON_LOCAL:-http://127.0.0.1}

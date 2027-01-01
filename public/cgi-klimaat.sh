@@ -9,7 +9,7 @@ DIR=__DIR__
 . "$DIR/cgi-common.sh"
 . "$DIR/klimaat-common.sh"
 json_hdr
-check_access
+check_access; recht klimaat "$(arg op)"
 
 # getal of null; tekst als JSON-tekst
 jn() { echo "$1" | grep -qE '^-?[0-9]+(\.[0-9]+)?$' && echo "$1" || echo null; }

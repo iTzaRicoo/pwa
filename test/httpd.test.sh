@@ -19,4 +19,30 @@ for d in L:
     s.close()
 Y
 t "leeft nog na 70 kwade verzoeken" "$(c "$U/hoi?na")" "na||127.0.0.1|"; t "geen geheugenfouten" "$(grep -cE 'ERROR|runtime error|overflow' $W/log)" 0
+
+# ---- poortwachter: rechten voor gezinsleden ----
+B=9018; Q=9019; cat > $W/toon.py <<'Y'
+import http.server,sys
+class H(http.server.BaseHTTPRequestHandler):
+    def do(s):
+        n=int(s.headers.get('Content-Length') or 0); b=s.rfile.read(n).decode(); o=(s.command+' '+s.path+' '+b+' '+str(s.headers.get('Tailscale-User-Login'))+' '+str(s.headers.get('X-Eigen'))).encode()
+        if s.path=='/groot': o=b'z'*2000000
+        s.send_response(200); s.send_header('Content-Length',str(len(o))); s.end_headers(); s.wfile.write(o if s.command!='HEAD' else b'')
+    do_GET=do_POST=do_HEAD=do_PUT=do; log_message=lambda *a:None
+http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
+Y
+python3 $W/toon.py $B & TP=$!; printf 'ouder@voorbeeld.nl,beheer,Ouder\nkind@voorbeeld.nl,bedienen,Kind\noma@voorbeeld.nl,kijken,Oma\nweg@voorbeeld.nl,geen,Weg\n*,kijken,\n' > $W/gezin.csv
+s wie 'echo; echo "$TPWA_ROL|$TPWA_WIE"'; TPWA_ROL=beheer $W/h -p $Q -h $W/r -a 127.0.0.1 -r $B -g $W/gezin.csv 2>$W/log2 & PW=$!; trap 'kill $PID $PW $TP 2>/dev/null; rm -rf "${W:?}"' EXIT; sleep 1
+A=http://127.0.0.1:$Q; d() { wie=$1; shift; c -o /dev/null -w '%{http_code}' ${wie:+-H "Tailscale-User-Login: $wie"} --path-as-is "$@"; }; T=/happ_thermstat?action=; O=ouder@voorbeeld.nl K=kind@voorbeeld.nl M=oma@voorbeeld.nl
+t "kijken: lezen mag, bedienen en instellen niet" "$(d $M "$A${T}getThermostatInfo")$(d $M "$A/hcb_rrd?action=getRrdData&loggerName=x")$(d $M "$A/pwa/index.html")$(d $M "$A${T}setSetpoint&Setpoint=2000")$(d $M "$A/hdrv_zwave?action=basicCommand&uuid=a&state=1")$(d $M "$A/hcb_config?action=setObjectConfig&config=x")" 200200200403403403
+t "bedienen: temperatuur, stand en stekkers wel, instellen niet" "$(d $K "$A${T}setSetpoint&Setpoint=2000")$(d $K "$A${T}changeSchemeState&state=8&temperatureState=3")$(d $K "$A/hdrv_zwave?action=basicCommand&uuid=a&state=1")$(d $K "$A${T}updateStateValue&stateId=0&newValue=2500")$(d $K "$A${T}SetHoliday&x=1")$(d $K -d 'action=setObjectConfig&config=x' "$A/hcb_config")" 200200200403403403
+t "beheer mag alles" "$(d $O "$A${T}updateStateValue&stateId=0")$(d $O -d 'action=setObjectConfig&config=x' "$A/hcb_config")$(d OUDER@voorbeeld.nl "$A${T}SetHoliday&x=1")" 200200200
+t "geen toegang, onbekende en niemand" "$(d weg@voorbeeld.nl "$A${T}getThermostatInfo")$(d vreemd@x.nl "$A${T}getThermostatInfo")$(d vreemd@x.nl "$A${T}setSetpoint&Setpoint=1")$(d '' "$A${T}setSetpoint&Setpoint=1")" 403200403403
+t "eromheen gaan lukt niet" "$(for x in "${T}getThermostatInfo&action=setSetpoint&Setpoint=1" "/happ_thermstat?%61ction=setSetpoint&action=getThermostatInfo" "//happ_thermstat?action=setSetpoint" "/./happ_thermstat?action=setSetpoint" "/x/../happ_thermstat?action=setSetpoint" "/%68app_thermstat?action=setSetpoint" "/HAPP_thermstat?action=setSetpoint" "${T}getThermostatInfo;action=setSetpoint" "${T}SetSetpoint" "/happ_thermstat/?action=setSetpoint" "/pwa/x?action=setSetpoint" "/happ_thermstat?Action=setSetpoint&action=getThermostatInfo"; do d $M "$A$x"; done; d $M --request-target "http://x/happ_thermstat?action=setSetpoint" $A/)" "$(printf '403%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13)"
+t "een tweede naam meesturen wordt geweigerd" "$(d $M -H "Tailscale-User-Login: $O" "$A${T}setSetpoint")" 400
+t "scripts horen wie het is, ook als de omgeving iets anders zegt" "$(c -H "Tailscale-User-Login: $M" $A/cgi-bin/wie) $(c $A/cgi-bin/wie) $(c -H "Tailscale-User-Login: $O" -H 'Tpwa-Rol: beheer' $A/cgi-bin/wie)" "kijken|$M kijken| beheer|$O"
+t "POST komt heel aan, naam gaat niet mee naar de Toon" "$(c -H "Tailscale-User-Login: $O" -H 'X-Eigen: ja' -d "action=setObjectConfig&config=$(printf 'q%.0s' $(seq 3000))" $A/hcb_config | sed 's/q\{3000\}/Q/')" "POST /hcb_config action=setObjectConfig&config=Q None ja"
+t "groot antwoord en HEAD" "$(c -H "Tailscale-User-Login: $O" $A/groot | wc -c) $(d $M -I $A/pwa/index.html)" "2000000 200"
+rm $W/gezin.csv; t "zonder bestand: alleen kijken" "$(d $O "$A${T}setSetpoint")$(d $O "$A${T}getThermostatInfo")" 403200; kill $TP; sleep 0.3; t "Toon weg: nette fout" "$(d $O "$A${T}getThermostatInfo")" 502
+$W/h -p 9020 -h $W/r -r 80 2>/dev/null; t "start nooit open op het netwerk" $? 2; t "geen geheugenfouten in de poortwachter" "$(grep -cE 'ERROR|runtime error|overflow' $W/log2)" 0
 echo; echo "$G geslaagd, $F mislukt"; [ $F = 0 ]
