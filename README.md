@@ -1,4 +1,4 @@
-# Toon op Afstand (PWA) – v3.8.0
+# Toon op Afstand (PWA) – v3.9.0
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
@@ -9,6 +9,12 @@ Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon
 > Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0 en later). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 3.9.0
+- **Donkere stand**, vanzelf als je telefoon donker staat
+- **Op tablet en computer** staat alles in een rustige kolom in plaats van uitgerekt over het hele scherm
+- **Scherm van je Toon** (Menu): met [Uitzicht](https://github.com/iTzaRicoo/uitzicht-toon) 10 of nieuwer kijk je thuis mee op de Toon, stuur je briefjes en foto's en vul je de boodschappenlijst
+- Grotere raakvlakken en invulvakken, en de pagina Monitor heet nu ook bovenin zo
 
 ## Nieuw in 3.8.0
 **Vijf keer zo klein.** Het hulpprogramma voor de app-diensten was 5,2 MB en is nu 14 kB (`tools/tpwa-httpd/tpwa-httpd.c`), met hetzelfde gedrag. Daardoor past de app ook op een Toon 1 die bijna vol is.

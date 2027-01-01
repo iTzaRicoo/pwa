@@ -299,7 +299,7 @@ function createMockToon(opts = {}) {
   function tsCgi(q) {
     switch (q.op) {
       case 'sensors': return { ok: true, temperature: +(S.currentTemp / 100).toFixed(1), humidity: 51.3, tvoc: null, eco2: null, intensity: 60 };
-      case 'info': return { ok: true, model: 'toon2', firmware: '6.4.5', kernel: '4.9.88', arch: 'armv7l', memFreeMB: 410, diskFreeMB: 520, uptime: 86400 * 3, boilerstatusApp: true, cpuTemp: 52.4, load: 0.42, rssi: -58, monitor: true, tsc: true, lastBackup: '20261220 0300', appDir: '/mnt/data/toon-pwa/app', time: Math.floor(now() / 1000) };
+      case 'info': return { ok: true, uz: true, model: 'toon2', firmware: '6.4.5', kernel: '4.9.88', arch: 'armv7l', memFreeMB: 410, diskFreeMB: 520, uptime: 86400 * 3, boilerstatusApp: true, cpuTemp: 52.4, load: 0.42, rssi: -58, monitor: true, tsc: true, lastBackup: '20261220 0300', appDir: '/mnt/data/toon-pwa/app', time: Math.floor(now() / 1000) };
       case 'status': return { ok: true, ts: tsState() };
       case 'install': if (['controleren', 'downloaden', 'uitpakken', 'testen', 'starten'].includes(S.ts.phase)) return { ok: false, error: 'installatie loopt al' };
         S.ts.phase = 'controleren'; S.ts.t = now(); S.ts.error = ''; return { ok: true, op: 'install', started: true };

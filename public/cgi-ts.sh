@@ -22,7 +22,8 @@ case "$(arg op)" in
     RSSI=$(PATH=$PATH:/usr/sbin:/sbin wpa_cli -i wlan0 signal_poll 2>/dev/null | sed -n 's/^RSSI=\(-\{0,1\}[0-9]*\)$/\1/p' | head -n1)
     TS=false; [ -n "$(pids /usr/bin/tsc)" ] && TS=true
     BK=$(ls -1t /mnt/data/toon-pwa-backups/config-*.xml 2>/dev/null | head -n1 | sed 's/.*config-\([0-9]*\)-\([0-9]*\)\.xml/\1 \2/')
-    echo "{\"ok\":true,\"model\":\"$M\",\"firmware\":\"$FW\",\"kernel\":\"$(uname -r)\",\"arch\":\"$(uname -m)\",\"memFreeMB\":$MEM,\"diskFreeMB\":${DISK:-0},\"uptime\":$UP,\"cpuTemp\":${CPU:-null},\"load\":${LOAD:-null},\"rssi\":${RSSI:-null},\"boilerstatusApp\":$BS,\"monitor\":$MO,\"tsc\":$TS,\"lastBackup\":\"$BK\",\"appDir\":\"$DIR\",\"time\":$(date +%s)}" ;;
+    UZ=false; grep -q "^uitzicht" "${UZTAG:-/mnt/data/toonui.tag}" 2>/dev/null && UZ=true
+    echo "{\"ok\":true,\"model\":\"$M\",\"firmware\":\"$FW\",\"kernel\":\"$(uname -r)\",\"uz\":$UZ,\"arch\":\"$(uname -m)\",\"memFreeMB\":$MEM,\"diskFreeMB\":${DISK:-0},\"uptime\":$UP,\"cpuTemp\":${CPU:-null},\"load\":${LOAD:-null},\"rssi\":${RSSI:-null},\"boilerstatusApp\":$BS,\"monitor\":$MO,\"tsc\":$TS,\"lastBackup\":\"$BK\",\"appDir\":\"$DIR\",\"time\":$(date +%s)}" ;;
   sensors)
     # zelfde bronnen en dezelfde omrekening als het tsc-script: de sensor zit in de warme Toon, dus de
     # luchtvochtigheid wordt omgerekend naar de kamertemperatuur (Magnus-formule)
