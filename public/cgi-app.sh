@@ -65,7 +65,7 @@ case "$(arg op)" in
     [ -z "$U" ] || echo "$U" | grep -qE '^https?://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_-]{6,64}$' || fail "Ongeldig adres; gebruik https://ntfy.sh/<topic> (letters, cijfers, - en _)"
     LT=$(arg LOW_TEMP); DR=$(arg DROP); LP=$(dec "$(arg LOW_PRESSURE)"); LB=$(arg LOW_BATTERY)
     int "${LT:-800}" 400 1600 || fail "LOW_TEMP 400..1600"; int "${DR:-150}" 50 500 || fail "DROP 50..500"
-    echo "${LP:-1.0}" | grep -qE '^[0-2](\.[0-9])?$' || fail "LOW_PRESSURE 0.5..2.0"; int "${LB:-20}" 5 50 || fail "LOW_BATTERY 5..50"
+    dcm "${LP:-1.0}" 0.5 2 || fail "LOW_PRESSURE 0.5..2.0"; int "${LB:-20}" 5 50 || fail "LOW_BATTERY 5..50"
     {
       echo "# Ingesteld via de app ($(date '+%F %T')). Met de hand aanpassen mag ook."
       echo "NTFY_URL=\"$U\""; echo "LOW_TEMP=${LT:-800}"; echo "DROP=${DR:-150}"; echo "LOW_PRESSURE=${LP:-1.0}"; echo "LOW_BATTERY=${LB:-20}"

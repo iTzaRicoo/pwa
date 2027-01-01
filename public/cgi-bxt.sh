@@ -5,6 +5,7 @@
 # Elke aanroep heeft tok=<token> nodig (zie cgi-common.sh). Overzicht van alle op's: ENDPOINTS.md.
 DIR=__DIR__
 . "$DIR/cgi-common.sh"
+. "$DIR/hw-common.sh"
 json_hdr
 check_access
 
@@ -31,7 +32,7 @@ case "$OP" in
     [ -n "$SP" ] || fail "thermostaat niet te lezen"
     [ -f "$DATA/boost" ] && { SP=$(cut -d' ' -f4 "$DATA/boost"); PS=$(cut -d' ' -f5 "$DATA/boost"); AS=$(cut -d' ' -f6 "$DATA/boost"); }
     N=$((SP + D)); [ $N -gt 3000 ] && N=3000
-    curl -s -m 8 "$TOON/happ_thermstat?action=setSetpoint&Setpoint=$N" >/dev/null || fail "Toon reageert niet"
+    curl -s -m 8 "$TOON/happ_thermstat?action=setSetpoint&Setpoint=$N" | grep -q '"result" *: *"ok"' || fail "De Toon nam de temperatuur niet aan"
     E=$(( $(date +%s) + M * 60 ))
     echo "$E $N $D $SP $PS $AS" > "$DATA/boost"
     echo "{\"ok\":true,\"op\":\"Boost\",\"end\":$E,\"target\":$N}"; exit 0 ;;
@@ -40,9 +41,9 @@ case "$OP" in
     else echo '{"ok":true,"op":"BoostStatus","active":false}'; fi; exit 0 ;;
   BoostStop)
     [ -f "$DATA/boost" ] || { echo '{"ok":true,"op":"BoostStop"}'; exit 0; }
-    read E N D SP PS AS < "$DATA/boost"; rm -f "$DATA/boost"
-    if [ "$PS" = 1 ] || [ "$PS" = 2 ]; then curl -s -m 8 "$TOON/happ_thermstat?action=changeSchemeState&state=1&temperatureState=${AS:-1}" >/dev/null
-    else curl -s -m 8 "$TOON/happ_thermstat?action=setSetpoint&Setpoint=$SP" >/dev/null; fi
+    read E N D SP PS AS < "$DATA/boost"
+    boost_terug "$TOON" "$SP" "$PS" "$AS" || fail "De Toon nam het niet aan. Probeer het nog eens, of zet de temperatuur zelf lager."
+    rm -f "$DATA/boost"
     echo '{"ok":true,"op":"BoostStop"}'; exit 0 ;;
   GetTempOffset|GetDhwSettings|GetChSettings|GetBoilerType|GetDeviceInformation) RD=1; set -- $T -n "$OP" ;;
   # de gegevens waarmee het Toon-scherm zelf werkt (alleen lezen)
@@ -72,7 +73,7 @@ case "$OP" in
     set -- $T -n SetChSettings -a heatingType -v "$H" -a maxHeaterTemp -v "$M" -a maxHeatingRate -v "$R" ;;
   Notify)
     # alleen stuurtekens eruit; letters met accenten (UTF-8) blijven staan
-    X=$(dec "$(arg text)" | tr '\n\r\t' '   ' | sed 's/[[:cntrl:]]//g' | cut -c1-240); [ -n "$X" ] || fail "tekst leeg"
+    X=$(dec "$(arg text)" | tr '\n\r\t' '   ' | sed 's/[[:cntrl:]]//g' | cut -c1-240); [ -n "$X" ] || fail "tekst leeg"; case "$X" in -*) X=" $X" ;; esac   # anders ziet bxt het als een optie
     set -- -d :happ_usermsg -s Notification -n CreateNotification -a type -v tsc -a subType -v notify -a text -v "$X" ;;
   *) fail "op niet toegestaan" ;;
 esac

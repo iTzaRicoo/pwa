@@ -1,4 +1,4 @@
-# Toon op Afstand (PWA) – v3.9.0
+# Toon op Afstand (PWA) – v3.9.1
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
@@ -9,6 +9,16 @@ Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon
 > Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0 en later). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 3.9.1
+Een controle van elke regel. **Bijwerken aangeraden.**
+- **Temperatuurknoppen:** wie op + of − tikte voordat de app de thermostaat gelezen had, zette hem op 6 graden. Een tweede tik kon verloren gaan, en een tik vlak voor Weg of Slapen kon die stand weer ongedaan maken
+- **Boost** gaat altijd terug: ook als de Toon even niet antwoordt, als je een stand vasthield, en als je de app verwijdert
+- **Rookalarm:** is internet net weg, dan blijft de Toon het elke minuut proberen
+- **Waterlek:** de nachtelijke controle werd sommige nachten overgeslagen
+- **Terugknop** van je telefoon sluit een pagina in plaats van de app, en vraagt het als je wijzigingen nog niet opgeslagen zijn
+- **Kopieren** werkt ook thuis, zonder https. Grafieken horen altijd bij hun titel, en kleine staven zijn aan te tikken
+- Geen 0,0 graden of 0,0 bar meer als er niets gemeten is; alles werkt ook met een toetsenbord
 
 ## Nieuw in 3.9.0
 - **Donkere stand**, vanzelf als je telefoon donker staat

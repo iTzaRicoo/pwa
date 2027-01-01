@@ -1,15 +1,16 @@
 {
   "name": "toon-pwa",
-  "version": "3.9.0",
+  "version": "3.9.1",
   "private": true,
   "description": "Toon op Afstand: PWA voor een rooted Toon 1/2",
   "scripts": {
     "start": "node server.js",
     "mock": "MOCK=1 node server.js",
-    "test": "node test/busybox-lint.js && node test/endpoints.test.js && node test/server.test.js && bash test/httpd.test.sh && bash test/scripts.test.sh && bash test/slim.test.sh && bash test/klimaat.test.sh && bash test/terugzet.test.sh && bash test/toonstore.test.sh",
+    "test": "node test/busybox-lint.js && node test/endpoints.test.js && node test/server.test.js && bash test/httpd.test.sh && bash test/scripts.test.sh && bash test/slim.test.sh && bash test/klimaat.test.sh && bash test/terugzet.test.sh && bash test/toonstore.test.sh && bash test/boost.test.sh",
     "toonstore": "bash tools/build-toonstore.sh",
     "test:toon": "node test/endpoints.test.js $TOON_URL",
     "lint": "node test/busybox-lint.js",
+    "test:browser": "python3 test/browser.test.py $APP_URL",
     "test:echt": "bash test/toon-echt.sh"
   },
   "engines": {

@@ -1,3 +1,8 @@
+3.9.1
+- Temperatuurknoppen: te snel tikken kon de thermostaat op 6 graden zetten.
+- Boost gaat altijd terug, ook na een storing of bij verwijderen.
+- Rookalarm blijft proberen als internet weg is.
+- Terugknop van de telefoon, kopieren zonder https en veel kleine verbeteringen.
 3.9.0
 - Donkere stand, vanzelf als je telefoon donker staat.
 - Rustige kolom op tablet en computer.

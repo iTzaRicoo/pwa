@@ -13,6 +13,8 @@ P=$(cat "$RUN/tpm.pid" 2>/dev/null); [ -n "$P" ] && tr '\000' ' ' < "/proc/$P/cm
 hw_conf; [ "$HW_INJ" = 1 ] && hw_inject_stop
 # wat de stooklijn aan de ketel veranderde terugzetten (maximale aanvoertemperatuur van voor de stooklijn)
 [ -f "$DIR/klimaat-common.sh" ] && { . "$DIR/klimaat-common.sh"; klimaat_uit "app verwijderd" >> "$L" 2>&1; }
+# een lopende Boost stopt anders nooit meer
+[ -f "$DATA/boost" ] && { read -r _e _n _d SP PS AS < "$DATA/boost"; boost_terug "${TOON_LOCAL:-http://127.0.0.1}" "$SP" "$PS" "$AS" && echo "Boost beëindigd" >> "$L"; rm -f "$DATA/boost"; }
 mkdir -p "$SR" "$SA"; [ -f "$SC" ] && while IFS=, read -r id aan srt typ dev nm rest; do [ -n "$id" ] && [ -f "$SA/$id" ] && sl_off "$id" "$typ" "$dev" "$nm" "app verwijderd" >> "$L" 2>&1; done < "$SC"
 # 2. Tailscale en de app-diensten
 [ -x "$DATA/ts/bin/tailscaled" ] && sh "$DIR/tailscale.sh" remove >> "$L" 2>&1

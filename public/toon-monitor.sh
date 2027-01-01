@@ -46,7 +46,7 @@ send() {
     curl -s -f -m 15 --cacert "$DIR/cacert.pem" "$@" --data-raw "$M2" "$NTFY_URL" >/dev/null 2>&1 && return 0
     R=$((R - 1)); [ $R -gt 0 ] && sleep 5
   done
-  echo "$(date '+%F %T') (versturen mislukt)" >> "$DATA/notify.log"; return 0
+  echo "$(date '+%F %T') (versturen mislukt)" >> "$DATA/notify.log"; return 1
 }
 # basisadres van de Toon via Tailscale (voor actieknoppen in meldingen); leeg zonder Tailscale.
 # Actieknoppen gebruiken alleen de gewone Toon-API (geen token): het token gaat nooit via ntfy.
@@ -55,17 +55,16 @@ cool() { f="$ST/$1"; now=$(date +%s); last=$(cat "$f" 2>/dev/null || echo 0); [ 
 # chg naam waarde [beginwaarde]: true als de waarde anders is dan de vorige keer. Met beginwaarde
 # (de normale toestand) wordt ook een afwijking bij de allereerste meting gemeld.
 chg() { f="$ST/$1"; [ -f "$f" ] || echo "${3:-$2}" > "$f"; old=$(cat "$f"); [ "$old" != "$2" ] || return 1; echo "$2" > "$f"; return 0; }
-fmt() { echo "$(( $1 / 100 )),$(( ($1 % 100) / 10 ))"; }
+fmt() { awk -v v="$1" 'BEGIN{printf "%.1f", v/100}' | tr . ,; }
 lt() { awk -v a="$1" -v b="$2" 'BEGIN{exit !(a+0<b+0)}'; }
 
 # Boost terugzetten (bestand van cgi-bin/bxt: einde doel delta oud-setpoint oud-programma oud-stand)
 boost() {
   [ -f "$DATA/boost" ] || return 0
   read E N D SP PS AS < "$DATA/boost"; [ "$(date +%s)" -ge "$E" ] || return 0
-  rm -f "$DATA/boost"
-  [ "$S" = "$N" ] || return 0      # setpoint intussen met de hand veranderd: laten staan
-  if [ "$PS" = 1 ] || [ "$PS" = 2 ]; then curl -s -m 8 "$TOON/happ_thermstat?action=changeSchemeState&state=1&temperatureState=${AS:-1}" >/dev/null
-  else curl -s -m 8 "$TOON/happ_thermstat?action=setSetpoint&Setpoint=$SP" >/dev/null; fi
+  [ "$S" = "$N" ] || { rm -f "$DATA/boost"; return 0; }      # setpoint intussen met de hand veranderd: laten staan
+  # pas vergeten als de Toon het aannam; anders de volgende minuut opnieuw (een Boost mag nooit blijven staan)
+  boost_terug "$TOON" "$SP" "$PS" "$AS" && rm -f "$DATA/boost"; return 0
 }
 
 # Z-Wave: rookmelders en meetmodule
@@ -79,7 +78,7 @@ zwave() {
     A=$(fld "$L" AlarmStatus); B=$(fld "$L" CurrentBatteryLevel); C=$(fld "$L" IsConnected); TP=$(fld "$L" TamperingDetected)
     on SMOKE || continue
     if [ -n "$A" ] && chg "sa_$ID" "$A" clear; then
-      case "$A" in alarm) send "ROOKMELDER: ALARM" "Rookmelder $NM geeft alarm!" "" 5 "rotating_light,fire" ;; testalarm) send "Rookmelder getest" "$NM: testalarm" ;; esac
+      case "$A" in alarm) send "ROOKMELDER: ALARM" "Rookmelder $NM geeft alarm!" "" 5 "rotating_light,fire" || echo opnieuw > "$ST/sa_$ID" ;; testalarm) send "Rookmelder getest" "$NM: testalarm" ;; esac
     fi
     if echo "$B" | grep -qE '^[0-9]+$' && [ "$B" -lt "$LOW_BATTERY" ] && cool "sb_$ID" 86400; then send "Rookmelder: batterij bijna leeg" "$NM: batterij $B%"; fi
     if [ "$TP" = 1 ] && chg "st_$ID" 1 0; then send "Rookmelder: sabotage" "$NM is van de houder gehaald of geopend"; elif [ "$TP" = 0 ]; then chg "st_$ID" 0; fi
@@ -148,9 +147,10 @@ daily() {
     if [ $L -le 14 ] && cool keyexp 259200; then send "Toon: opnieuw inloggen nodig" "Over $L dagen vraagt Tailscale je Toon opnieuw in te loggen; daarna werkt de app buitenshuis niet. Voorkom het: open de app, Menu > Buitenshuis > Altijd verbonden blijven."; fi
   fi
 }
-# 's nachts (03:00-05:00): blijft er water stromen terwijl iedereen slaapt, dan mogelijk een lek
+# 's nachts (een keer, tussen 04:00 en 05:00): blijft er water stromen terwijl iedereen slaapt, dan mogelijk een lek
 night() {
   on WATER || return 0; H=$(date +%H); [ "$H" = 04 ] || [ "$TPWA_FORCE" = night ] || return 0
+  [ "$(cat "$ST/night" 2>/dev/null)" = "$(date +%Y%m%d)" ] && [ -z "$TPWA_FORCE" ] && return 0; date +%Y%m%d > "$ST/night"
   F=$(( $(date +%s) - 7200 ))
   if hw_dev HWE-WTR >/dev/null && [ -s "$HWR/water5.csv" ]; then V=$(awk -F, -v f=$F '$1>=f{print $3}' "$HWR/water5.csv")
   else V=$(curl -s -m 10 "$TOON/hcb_rrd?action=getRrdData&loggerName=water_flow&rra=5min&readableTime=0&nullForNaN=1&from=$F" | tr ',' '\n' | sed -n 's/.*: *\([0-9.][0-9.]*\).*/\1/p'); fi
@@ -250,7 +250,8 @@ while :; do
     fi
     n=$((n + 1))
     [ $((n % 10)) -eq 1 ] && pressure
-    [ $((n % 60)) -eq 1 ] && { sh "$DIR/reinstall.sh" tile 2>/dev/null; daily; night; weekly; }
+    [ $((n % 60)) -eq 1 ] && { sh "$DIR/reinstall.sh" tile 2>/dev/null; daily; weekly; }
+    [ $((n % 10)) -eq 3 ] && night     # vaker kijken: een ronde duurt iets langer dan een minuut, dus "elk uur" kon het uur van vier missen
     [ $((n % 30)) -eq 0 ] && cp "$LOG" "$PERS" 2>/dev/null
     [ $((n % 60)) -eq 0 ] && { tail -n 4320 "$LOG" > "$LOG.t" && mv "$LOG.t" "$LOG"; }
     [ $(( (n - 1) % 1440 )) -eq 0 ] && sh "$DIR/backup-config.sh" >/dev/null 2>&1

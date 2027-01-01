@@ -27,6 +27,13 @@ hw_line() {
   awk -v t="$(date +%s)" -v a="$T1" -v b="${T2:-0}" -v c="${E1:-0}" -v d="${E2:-0}" -v g="$(hw_gas "$1")" -v w="${W:-0}" \
     'BEGIN{printf "%d,%.0f,%.0f,%.0f,%.0f,%s,%.0f\n", t, a*1000, b*1000, c*1000, d*1000, (g==""?"":sprintf("%.0f",g*1000)), w}'
 }
+# boost_terug ADRES SETPOINT PROGRAMMA STAND: terug naar hoe het voor de Boost was. 0 = de Toon nam het aan.
+# Programma 1 of 2: het programma weer laten lopen; 8: de stand weer vasthouden; anders de temperatuur van toen.
+boost_terug() {
+  case "$4" in 0|1|2|3) bt_s=$4 ;; *) bt_s="" ;; esac
+  case "$3:$bt_s" in 1:*|2:*) bt_q="changeSchemeState&state=1&temperatureState=${bt_s:-1}" ;; 8:?) bt_q="changeSchemeState&state=8&temperatureState=$bt_s" ;; *) bt_q="setSetpoint&Setpoint=$2" ;; esac
+  curl -s -m 8 "$1/happ_thermstat?action=$bt_q" | grep -q '"result" *: *"ok"'
+}
 # hw_dev TYPE -> adres van het eerste ingestelde apparaat van dat type
 hw_dev() { [ -f "$HWL" ] && awk -F, -v t="$1" '$2==t{print $1;f=1;exit} END{exit !f}' "$HWL"; }
 

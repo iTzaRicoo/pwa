@@ -67,8 +67,8 @@ case "$(arg op)" in
       onder) dcm "$P1" 0 2 || fail "Prijs: 0 tot 2 euro" ;;
       *) fail "Kies een soort regel" ;; esac
     int "$P2" 0 60 && int "$P3" 0 5000 && int "$P4" 0 60 && int "$MA" 0 720 || fail "Ongeldige waarde"
+    VN=$(echo "$VN" | sed 's/^0*\(.\)/\1/'); TT=$(echo "$TT" | sed 's/^0*\(.\)/\1/')   # eerst: 0800 leest de rekenmachine van sh als achttallig
     for t in "$VN" "$TT"; do int "$t" 0 2400 && [ $(( $t % 100 )) -lt 60 ] || fail "Ongeldige tijd"; done
-    VN=$(echo "$VN" | sed 's/^0*\(.\)/\1/'); TT=$(echo "$TT" | sed 's/^0*\(.\)/\1/')
     if [ "$S" = goedkoop ] || [ "$S" = blok ]; then   # past het aantal uren in het tijdvak?
       U=$(( TT / 100 + (TT % 100 > 0) - VN / 100 )); [ $U -le 0 ] && U=$(( U + 24 )); [ "$P1" -le $U ] || fail "Zo veel uren passen niet in dit tijdvak"; fi
     NEW="$A,$S,$TY,$DV,${NM:-Apparaat},$P1,$P2,$P3,$P4,$MA,$VN,$TT"
