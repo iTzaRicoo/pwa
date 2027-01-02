@@ -20,7 +20,7 @@ KMETEO=${TPWA_METEO:-https://api.open-meteo.com/v1/forecast}
 KCLIM=${TPWA_CLIMATE:-/tmp/toon-climate.log}
 
 # kc SLEUTEL standaard: getal uit klimaat.conf
-kc() { k_v=$(sed -n "s/^$1=\(-\{0,1\}[0-9][0-9.]*\)\$/\1/p" "$KC" 2>/dev/null | head -n 1); echo "${k_v:-$2}"; }
+kc() { k_v=""; [ -f "$KC" ] && while IFS= read -r k_r || [ -n "$k_r" ]; do case "$k_r" in "$1="*) k_w=${k_r#*=}; case "${k_w#-}" in ''|.*|*[!0-9.]*) ;; *) k_v=$k_w; break ;; esac ;; esac; done < "$KC"; echo "${k_v:-$2}"; }
 kc_set() { [ -f "$KC" ] || : > "$KC"; grep -v "^$1=" "$KC" > "$KC.t"; echo "$1=$2" >> "$KC.t"; mv "$KC.t" "$KC"; }
 klog() { echo "$(date '+%F %T') $*" >> "$KL"; [ "$(wc -l < "$KL")" -gt 300 ] && { tail -n 200 "$KL" > "$KL.t" && mv "$KL.t" "$KL"; }; return 0; }
 # leeftijd van een bestand in seconden (groot als het er niet is)

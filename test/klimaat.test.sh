@@ -184,6 +184,7 @@ CG "op=set&stook=1&vv=1" >/dev/null; rm -f "$W/run/tpwa-klimaat/stook.t"; meteo 
 env PATH="$W/bin" TPWA_NOWATCH=1 MAXLOOPS=1 SLEEP=0 LOG=$W/climate.log PERS=$W/climate.pers ST=$W/tpm PID=$W/tpm.pid BOILERVALUES=$W/geen sh "$W/app/toon-monitor.sh" >/dev/null 2>&1
 grep -q "^actief|" "$W/run/tpwa-klimaat/stook.status" && [ -s "$W/run/tpwa-klimaat/vv.status" ] && ok "toon-monitor.sh voert stooklijn en voorverwarmen uit" || no "monitor" "$(cat $W/run/tpwa-klimaat/stook.status 2>&1)"
 O=$(CG "op=get"); eq "$(echo "$O" | J 'ot.ok+" "+j.stookstatus.staat+" "+j.snelheid+" "+(j.log.length>0)')" "true actief 150 true" "op=get: geldige JSON met alles voor de app"
+for OTB in $(find "$W" /tmp/tpwa-klimaat* -name ot -type f 2>/dev/null); do touch -d "20 minutes ago" "$OTB"; done; O=$(CG "op=get&snel=1"); eq "$(echo "$O" | J 'ot.vers+" "+j.ot.ok')" "false true" "snel=1: meteen de vorige uitslag, en erbij dat hij oud is"; O=$(CG "op=get"); eq "$(echo "$O" | J 'ot.vers+" "+j.ot.ok')" "true true" "daarna de verse"
 CG "op=set&stook=0&vv=0" >/dev/null
 
 echo

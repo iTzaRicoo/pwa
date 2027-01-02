@@ -45,6 +45,13 @@ case "$OP" in
     boost_terug "$TOON" "$SP" "$PS" "$AS" || fail "De Toon nam het niet aan. Probeer het nog eens, of zet de temperatuur zelf lager."
     rm -f "$DATA/boost"
     echo '{"ok":true,"op":"BoostStop"}'; exit 0 ;;
+  # alles voor de pagina Ketel in een keer en tegelijk: op een Toon 1 drie in plaats van negen seconden
+  GetKetel)
+    [ -x "$BXT" ] || fail "bxt niet gevonden"
+    x_w=${TPWA_RUN:-/tmp}/tpwa-ketel.$$; mkdir -p "$x_w" || fail "geen tijdelijke ruimte"; trap 'rm -rf "${x_w:?}"' EXIT
+    for o in GetTempOffset GetDhwSettings GetChSettings GetBoilerType; do ( run_to 8 "$BXT" -c $T -n "$o" -r -w -1 > "$x_w/$o" 2>&1 ) & done; wait
+    printf '{"ok":true,"op":"GetKetel"'
+    for o in GetTempOffset GetDhwSettings GetChSettings GetBoilerType; do if grep -q '<.*>' "$x_w/$o" 2>/dev/null; then printf ',"%s":"%s"' "$o" "$(json < "$x_w/$o")"; else printf ',"%s":null' "$o"; fi; done; echo '}'; exit 0 ;;
   GetTempOffset|GetDhwSettings|GetChSettings|GetBoilerType|GetDeviceInformation) RD=1; set -- $T -n "$OP" ;;
   # de gegevens waarmee het Toon-scherm zelf werkt (alleen lezen)
   GetDataSet)

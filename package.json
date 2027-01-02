@@ -1,6 +1,6 @@
 {
   "name": "toon-pwa",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "private": true,
   "description": "Toon op Afstand: PWA voor een rooted Toon 1/2",
   "scripts": {

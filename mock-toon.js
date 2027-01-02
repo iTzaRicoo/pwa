@@ -270,6 +270,7 @@ function createMockToon(opts = {}) {
       case 'SetChSettings': if (!['0', '3'].includes(q.heatingType)) return { ok: false, error: 'heatingType 0 of 3' };
         ['heatingType', 'maxHeaterTemp', 'maxHeatingRate'].forEach(k => { if (q[k] != null) S.ch[k] = +q[k]; }); return r('<result>ok</result>');
       case 'GetBoilerType': return r(`<ot>${S.boilerType}</ot>`);
+      case 'GetKetel': return { ok: true, op: q.op, ...Object.fromEntries(['GetTempOffset', 'GetDhwSettings', 'GetChSettings', 'GetBoilerType'].map(op => [op, bxt({ op }).out])) };
       case 'Notify': if (!q.text) return { ok: false, error: 'tekst leeg' }; S.notifications.push(q.text); return r('');
       case 'ping': return r('pong');
       case 'Boost': { const d = +(q.delta || 100), m = +(q.min || 60); if (!(d >= 50 && d <= 300) || !(m >= 15 && m <= 240)) return { ok: false, error: 'ongeldig' };

@@ -1,7 +1,7 @@
 #!/bin/sh
 # cgi-bin/klimaat: stooklijn (weersafhankelijke maximale aanvoertemperatuur) en slim voorverwarmen.
 # Altijd met tok=<token> (zie cgi-common.sh). De bewaking (toon-monitor.sh) voert het uit; dit zet het in.
-#   op=get                 instellingen en toestand (OpenTherm, buitentemperatuur, stooklijn, voorverwarmen)
+#   op=get[&snel=1]        instellingen en toestand (OpenTherm, buitentemperatuur, stooklijn, voorverwarmen)
 #   op=set&...             instellingen: lat, lon, stook (0/1), max, voet, koud, vv (0/1), vvmax
 #                          De stooklijn gaat alleen aan als de Toon via OpenTherm met de ketel praat.
 #   op=ot                  OpenTherm opnieuw controleren (zonder de bewaarde uitslag)
@@ -12,19 +12,20 @@ json_hdr
 check_access; recht klimaat "$(arg op)"
 
 # getal of null; tekst als JSON-tekst
-jn() { echo "$1" | grep -qE '^-?[0-9]+(\.[0-9]+)?$' && echo "$1" || echo null; }
-js() { printf '"%s"' "$(printf '%s' "$1" | json)"; }
-veld() { echo "$1" | cut -d'|' -f"$2"; }
+jn() { case "${1#-}" in ''|.*|*.|*[!0-9.]*|*.*.*) echo null ;; *) echo "$1" ;; esac; }
+js() { case "$1" in *[!A-Za-z0-9\ .,:\;\(\)%/_-]*) printf '"%s"' "$(printf '%s' "$1" | json)" ;; *) printf '"%s"' "$1" ;; esac; }
+veld() { v_s=$1; v_n=$2; case "$v_s" in *"|"*) ;; *) echo "$v_s"; return ;; esac; while [ "$v_n" -gt 1 ]; do case "$v_s" in *"|"*) v_s=${v_s#*|} ;; *) v_s="" ;; esac; v_n=$((v_n - 1)); done; echo "${v_s%%|*}"; }
 
 uit() {
-  ot_check >/dev/null 2>&1; read -r OM OH OE OU < "$KR/ot.detail" 2>/dev/null
+  # snel=1: eerst de vorige uitslag van de ketelcontrole (die duurt op een Toon 1 een paar seconden); de app vraagt daarna zelf de verse
+  OTV=true; if [ "$(arg snel)" = 1 ] && [ "$(k_age "$KR/ot")" -ge 300 ]; then OTV=false; OT_OK=0; OT_WHY="Even controleren…"; read -r OT_OK OT_WHY < "$KR/ot" 2>/dev/null; else ot_check >/dev/null 2>&1; fi; read -r OM OH OE OU < "$KR/ot.detail" 2>/dev/null
   BT=$(buiten_temp); B=${BT% *}; BR=${BT#* }
   SS=$(cat "$KR/stook.status" 2>/dev/null); VS=$(cat "$KR/vv.status" 2>/dev/null)
   set -- $(vv_rate 2>/dev/null)
   printf '{"ok":true,"lat":%s,"lon":%s' "$(jn "$(kc LAT "")")" "$(jn "$(kc LON "")")"
   printf ',"stook":%s,"max":%s,"voet":%s,"koud":%s' "$(kc STOOK_AAN 0)" "$(kc STOOK_MAX 60)" "$(kc STOOK_VOET 30)" "$(kc STOOK_KOUD 60)"
   printf ',"vv":%s,"vvmax":%s' "$(kc VV_AAN 0)" "$(kc VV_MAX 120)"
-  printf ',"ot":{"ok":%s,"reden":%s,"module":%s,"otketel":%s,"fout":%s,"tabel":%s}' "$([ "$OT_OK" = 1 ] && echo true || echo false)" "$(js "$OT_WHY")" "$(jn "$OM")" "$(jn "$OH")" "$(jn "$OE")" "$(jn "$OU")"
+  printf ',"ot":{"vers":%s,"ok":%s,"reden":%s,"module":%s,"otketel":%s,"fout":%s,"tabel":%s}' "$OTV" "$([ "$OT_OK" = 1 ] && echo true || echo false)" "$(js "$OT_WHY")" "$(jn "$OM")" "$(jn "$OH")" "$(jn "$OE")" "$(jn "$OU")"
   printf ',"buiten":%s,"bron":%s' "$(jn "$B")" "$(js "$([ -n "$BT" ] && echo "$BR")")"
   printf ',"verwachting":[%s]' "$(awk '{printf "%s[%s,%s]", (n++?",":""), $1, $2}' "$KR/verwachting" 2>/dev/null)"
   printf ',"orig":%s' "$(jn "$(cat "$DATA/stook.orig" 2>/dev/null)")"

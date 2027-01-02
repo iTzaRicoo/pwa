@@ -128,6 +128,7 @@ Sommige instellingen bestaan alleen als BoxTalk-actie (zoals qt-gui ze stuurt). 
 | `GetDataSet&name=thermostatInfo` | gegevens van het Toon-scherm: `hasBoilerFault`, `boilerModuleConnected`, `haveOTBoiler`, `preheating`, `errorFound`, … | bevestigd: cyberjunky app-toon, toonsim |
 | `GetDataSet&name=billingInfo\|powerUsage\|gasUsage` | tarieven (`<info><type>elec</type><price>…`), verbruik en kosten van vandaag | gebruikt: tscSettings, toonsim |
 | `GetDeviceInformation` | ketelmodule: type en firmware | gebruikt: cyberjunky app-toon |
+| `GetKetel` | JSON met de antwoorden van de vier hierboven en hieronder (`GetTempOffset`, `GetDhwSettings`, `GetChSettings`, `GetBoilerType`), tegelijk opgehaald; `null` = geen antwoord | pagina Ketel |
 | `GetBoilerType` | `<ot>`: 1 = aan/uit-ketel | gebruikt: FreeToon |
 | `Notify&text=…` | bericht op het Toon-scherm (accenten blijven staan) | bevestigd: update-rooted.sh |
 | `Boost&delta=50..300&min=15..240` | tijdelijk warmer; `toon-monitor.sh` zet het na afloop terug, ook als de app dicht is | van deze app |

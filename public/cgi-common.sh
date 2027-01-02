@@ -12,7 +12,8 @@ json_hdr() { echo "Content-Type: application/json"; echo "Access-Control-Allow-O
 fail() { printf '{"ok":false,"error":"%s"}\n' "$(printf '%s' "$1" | tr '\n\r\t' '   ' | sed 's/["\\]//g' | cut -c1-300)"; exit 0; }
 # processen zoeken via /proc: 'ps' op de Toon (procps) toont zonder opties alleen de eigen terminal en geen argumenten
 pids() { for d in /proc/[0-9]*; do [ "${d#/proc/}" = "$$" ] && continue; c=$(tr '\000' ' ' < "$d/cmdline" 2>/dev/null); case "$c" in *"$1"*) echo "${d#/proc/}" ;; esac; done; }
-arg() { echo "&$QUERY_STRING&" | sed -n "s/.*&$1=\([^&]*\)&.*/\1/p" | head -n1; }
+# zonder hulpprogramma's: die starten kost op een Toon 1 elke keer een paar honderdste seconde. Staat een naam er twee keer, dan telt de laatste
+arg() { a_q="&$QUERY_STRING&"; case "$a_q" in *"&$1="*) a_q=${a_q##*"&$1="}; printf '%s\n' "${a_q%%&*}" ;; esac; }
 # URL-decoderen; regeleinden worden spaties, zodat een controle met grep '^...$' altijd de hele waarde ziet
 dec() { echo "$1" | awk 'BEGIN{for(i=0;i<256;i++)h[sprintf("%02X",i)]=i} {s=$0;gsub(/\+/," ",s);o="";while(match(s,/%[0-9A-Fa-f][0-9A-Fa-f]/)){o=o substr(s,1,RSTART-1) sprintf("%c",h[toupper(substr(s,RSTART+1,2))]);s=substr(s,RSTART+3)}print o s}' | tr '\n\r\t' '   ' | sed 's/ *$//'; }
 int() { echo "$1" | grep -qE '^[0-9]+$' && [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; }
@@ -24,8 +25,8 @@ run_to() {
   # de Toon 2 heeft geen 'timeout' (BusyBox 1.27.2): daar geldt altijd de lus hieronder
   if timeout 1 true 2>/dev/null; then timeout "$s" "$@"; return $?; fi   # toon-lint: ok alleen als timeout er is
   if timeout -t 1 true 2>/dev/null; then timeout -t "$s" "$@"; return $?; fi   # toon-lint: ok idem (oude BusyBox)
-  "$@" & p=$!; i=0
-  while kill -0 $p 2>/dev/null; do [ $i -ge "$s" ] && { kill $p 2>/dev/null; return 124; }; sleep 1; i=$((i+1)); done
+  s=$((s * 5)); "$@" & p=$!; i=0      # elke 0,2 s kijken: een antwoord na 1,4 s kost anders 2 s
+  while kill -0 $p 2>/dev/null; do [ $i -ge "$s" ] && { kill $p 2>/dev/null; return 124; }; if usleep 200000 2>/dev/null; then i=$((i+1)); else sleep 1; i=$((i+5)); fi; done
   wait $p
 }
 # decimaal getal tussen twee grenzen
@@ -67,7 +68,7 @@ wie() {
 nodig() {
   case "$1:$2" in
     gezin:wie|gezin:code) echo geen ;;
-    bxt:ping|bxt:BoostStatus|bxt:GetDataSet|bxt:GetTempOffset|bxt:GetDhwSettings|bxt:GetChSettings|bxt:GetBoilerType|bxt:GetDeviceInformation) echo kijken ;;
+    bxt:ping|bxt:BoostStatus|bxt:GetDataSet|bxt:GetTempOffset|bxt:GetDhwSettings|bxt:GetChSettings|bxt:GetBoilerType|bxt:GetKetel|bxt:GetDeviceInformation) echo kijken ;;
     ts:info|ts:sensors|app:tarief_get|app:selftest_laatste|hw:get|hw:rrd|hw:usage|hw:devs|slim:prijs_get|slim:regels|klimaat:get|thuis:get|waak:get|waak:dag|vakantie:get|push:get|push:aan|push:uit|push:soort|push:test) echo kijken ;;
     bxt:Boost|bxt:BoostStop|bxt:Notify|hw:switch|thuis:erbij|vakantie:set) echo bedienen ;;
     *) echo beheer ;;

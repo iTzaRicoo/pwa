@@ -1,3 +1,6 @@
+4.0.2
+- Stooklijn en Ketel openen veel sneller op een Toon 1.
+- Het kopieerteken in het weekprogramma gaat meteen naar Kopieer naar.
 4.0.1
 - Na een update meteen de nieuwe app, geen oude uit de opslag van de telefoon.
 - Lange titels en twee pictogrammen netjes op elke telefoon.

@@ -156,6 +156,7 @@ async function t(name, fn, { write = false, optional = false } = {}) {
   await t('ping', () => bx('op=ping'), { optional: !!base });
   await t('GetTempOffset', async () => { const o = await bx('op=GetTempOffset'); assert.ok(/offset/.test(o), 'geen offset in antwoord: ' + o); }, { optional: !!base });
   await t('GetDhwSettings', () => bx('op=GetDhwSettings'), { optional: !!base });
+  await t('GetKetel: vier antwoorden in een keer, gelijk aan los gevraagd', async () => { const k = await cg('bxt', 'op=GetKetel'); for (const o of ['GetTempOffset', 'GetDhwSettings', 'GetChSettings', 'GetBoilerType']) assert.ok(k[o] && /<.*>/.test(k[o]), o + ' ontbreekt'); const w = (s, n) => (s.match(new RegExp('<' + n + '>([^<]*)<')) || [])[1]; assert.strictEqual(w(k.GetChSettings, 'heatingType'), w(await bx('op=GetChSettings'), 'heatingType')); }, { optional: !!base });
   await t('GetChSettings', () => bx('op=GetChSettings'), { optional: !!base });
   await t('GetBoilerType', () => bx('op=GetBoilerType'), { optional: !!base });
   await t('weigert onbekende opdracht', async () => { const j = await json('/cgi-bin/bxt?op=RequestReboot&tok=' + enc(TOKEN)); assert.strictEqual(j.ok, false); }, { optional: !!base });
