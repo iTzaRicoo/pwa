@@ -223,5 +223,8 @@ for (const f of files) check(f);
     const r = spawnSync('busybox', ['sh', '-n', f], { encoding: 'utf8' });
     if (r.status !== 0) errors.push(`${path.relative(ROOT, f)}: syntaxfout (busybox sh -n): ${(r.stderr || '').trim()}`);
   } else console.log('  (busybox ontbreekt: syntaxcontrole met sh -n overgeslagen)'); }
+// de pagina moet weten bij welke versie ze hoort, anders merkt ze niet dat ze verouderd is
+{ const v = fs.readFileSync(path.join(ROOT, 'public/version.txt'), 'utf8').trim(), h = (/const HIER='([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8')) || [])[1], p = 'v' + JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  if (v !== h || v !== p) errors.push(`versies lopen uiteen: version.txt ${v}, index.html ${h}, package.json ${p}`); }
 if (errors.length) { console.log(errors.map(e => '  ✗  ' + e).join('\n')); console.log(`\nBusyBox-lint: ${errors.length} probleem/problemen in ${files.length} scripts`); process.exit(1); }
 console.log(`  ✓  BusyBox-lint: ${files.length} scripts gebruiken alleen wat de Toon 2 kent (BusyBox 1.27.2, curl 7.65.3)`);

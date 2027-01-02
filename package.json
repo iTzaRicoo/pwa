@@ -1,6 +1,6 @@
 {
   "name": "toon-pwa",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "private": true,
   "description": "Toon op Afstand: PWA voor een rooted Toon 1/2",
   "scripts": {
@@ -11,7 +11,7 @@
     "toonstore": "bash tools/build-toonstore.sh",
     "test:toon": "node test/endpoints.test.js $TOON_URL",
     "lint": "node test/busybox-lint.js",
-    "test:browser": "python3 test/browser.test.py $APP_URL",
+    "test:browser": "python3 test/browser.test.py $APP_URL && python3 test/vers.test.py public",
     "test:echt": "bash test/toon-echt.sh"
   },
   "engines": {

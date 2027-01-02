@@ -2,9 +2,10 @@
 # httpd.test.sh: het webservertje (tools/tpwa-httpd) onder geheugencontrole, ook met kwade invoer. Gebruik: bash test/httpd.test.sh
 cd "$(dirname "$0")/.."; W=$(mktemp -d); P=9017; U=http://127.0.0.1:$P/cgi-bin; G=0; F=0; trap 'kill $PID 2>/dev/null; rm -rf "${W:?}"' EXIT
 t() { if [ "$2" = "$3" ]; then G=$((G+1)); echo "  ✓  $1"; else F=$((F+1)); echo "  ✗  $1"; echo "       kreeg: $2 | verwacht: $3"; fi; }
+Z=; setarch -R true 2>/dev/null && Z="setarch -R"      # geheugencontrole en willekeurige adressen bijten elkaar op nieuwe kernels: dan start het programma soms niet
 gcc -O1 -g -w -fsanitize=address,undefined -o $W/h tools/tpwa-httpd/tpwa-httpd.c || exit 1; mkdir -p $W/r/cgi-bin; s() { printf '#!/bin/sh\n%s\n' "$2" > $W/r/cgi-bin/$1; }
 s hoi 'echo "Content-Type: text/plain"; echo; echo "$QUERY_STRING|$HTTP_X_A|$REMOTE_ADDR|$HTTP_PROXY"'; s traag 'sleep 1; echo "Status: 418 Thee"; echo; echo x'; s groot 'echo; dd if=/dev/zero bs=1000 count=3000 2>/dev/null'; s los '(sleep 30 &); echo; echo los'; s leeg 'exit 3'; s stukjes 'printf "Content-"; sleep 1; printf "Type: a/b\n"; sleep 1; printf "\nab"; sleep 1; printf cd'
-$W/h -p $P -h $W/r 2>$W/log & PID=$!; sleep 1; c() { curl -s -m 20 "$@"; }; k() { c -o /dev/null -w '%{http_code}' "$@"; }
+$Z $W/h -p $P -h $W/r 2>$W/log & PID=$!; sleep 1; c() { curl -s -m 20 "$@"; }; k() { c -o /dev/null -w '%{http_code}' "$@"; }
 t "vraag, kopregel en adres" "$(c -H 'X-A: b' -H 'Proxy: kwaad' "$U/hoi?a=1&b=%20")" "a=1&b=%20|b|127.0.0.1|"; t "dubbel pad (Tailscale serve)" "$(c "$U/cgi-bin/hoi?z")" "z||127.0.0.1|"; t "Status van het script" "$(k $U/traag)" 418
 t "geen paden, geen hoofdletters, geen bestanden" "$(k --path-as-is $U/../etc)$(k $U/HOI)$(k $U/hoi/x)$(k http://127.0.0.1:$P/)$(k $U/bestaatniet)$(k "$U/..%2fhoi")" 404404404404404404; t "alleen GET en HEAD" "$(k -X POST $U/hoi)$(k -X DELETE $U/hoi)" 405405; t "HEAD zonder inhoud" "$(c -I $U/hoi | tail -c 4 | od -An -tx1 | tr -d ' ')" 0d0a0d0a
 t "script zonder antwoord" "$(k $U/leeg)" 500; t "groot antwoord" "$(c $U/groot | wc -c)" 3000000; t "in stukjes" "$(c $U/stukjes)" abcd; b=$(date +%s); t "achtergebleven proces houdt niets op" "$(c $U/los)" los; [ $(( $(date +%s) - b )) -lt 5 ]; t "en dat gaat vlot" $? 0
@@ -32,7 +33,7 @@ class H(http.server.BaseHTTPRequestHandler):
 http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
 Y
 python3 $W/toon.py $B & TP=$!; printf 'ouder@voorbeeld.nl,beheer,Ouder\nkind@voorbeeld.nl,bedienen,Kind\noma@voorbeeld.nl,kijken,Oma\nweg@voorbeeld.nl,geen,Weg\n*,kijken,\n' > $W/gezin.csv
-s wie 'echo; echo "$TPWA_ROL|$TPWA_WIE"'; TPWA_ROL=beheer $W/h -p $Q -h $W/r -a 127.0.0.1 -r $B -g $W/gezin.csv 2>$W/log2 & PW=$!; trap 'kill $PID $PW $TP 2>/dev/null; rm -rf "${W:?}"' EXIT; sleep 1
+s wie 'echo; echo "$TPWA_ROL|$TPWA_WIE"'; TPWA_ROL=beheer $Z $W/h -p $Q -h $W/r -a 127.0.0.1 -r $B -g $W/gezin.csv 2>$W/log2 & PW=$!; trap 'kill $PID $PW $TP 2>/dev/null; rm -rf "${W:?}"' EXIT; sleep 1
 A=http://127.0.0.1:$Q; d() { wie=$1; shift; c -o /dev/null -w '%{http_code}' ${wie:+-H "Tailscale-User-Login: $wie"} --path-as-is "$@"; }; T=/happ_thermstat?action=; O=ouder@voorbeeld.nl K=kind@voorbeeld.nl M=oma@voorbeeld.nl
 t "kijken: lezen mag, bedienen en instellen niet" "$(d $M "$A${T}getThermostatInfo")$(d $M "$A/hcb_rrd?action=getRrdData&loggerName=x")$(d $M "$A/pwa/index.html")$(d $M "$A${T}setSetpoint&Setpoint=2000")$(d $M "$A/hdrv_zwave?action=basicCommand&uuid=a&state=1")$(d $M "$A/hcb_config?action=setObjectConfig&config=x")" 200200200403403403
 t "bedienen: temperatuur, stand en stekkers wel, instellen niet" "$(d $K "$A${T}setSetpoint&Setpoint=2000")$(d $K "$A${T}changeSchemeState&state=8&temperatureState=3")$(d $K "$A/hdrv_zwave?action=basicCommand&uuid=a&state=1")$(d $K "$A${T}updateStateValue&stateId=0&newValue=2500")$(d $K "$A${T}SetHoliday&x=1")$(d $K -d 'action=setObjectConfig&config=x' "$A/hcb_config")" 200200200403403403
@@ -44,5 +45,5 @@ t "scripts horen wie het is, ook als de omgeving iets anders zegt" "$(c -H "Tail
 t "POST komt heel aan, naam gaat niet mee naar de Toon" "$(c -H "Tailscale-User-Login: $O" -H 'X-Eigen: ja' -d "action=setObjectConfig&config=$(printf 'q%.0s' $(seq 3000))" $A/hcb_config | sed 's/q\{3000\}/Q/')" "POST /hcb_config action=setObjectConfig&config=Q None ja"
 t "groot antwoord en HEAD" "$(c -H "Tailscale-User-Login: $O" $A/groot | wc -c) $(d $M -I $A/pwa/index.html)" "2000000 200"
 rm $W/gezin.csv; t "zonder bestand: alleen kijken" "$(d $O "$A${T}setSetpoint")$(d $O "$A${T}getThermostatInfo")" 403200; kill $TP; sleep 0.3; t "Toon weg: nette fout" "$(d $O "$A${T}getThermostatInfo")" 502
-$W/h -p 9020 -h $W/r -r 80 2>/dev/null; t "start nooit open op het netwerk" $? 2; t "geen geheugenfouten in de poortwachter" "$(grep -cE 'ERROR|runtime error|overflow' $W/log2)" 0
+$Z $W/h -p 9020 -h $W/r -r 80 2>/dev/null; t "start nooit open op het netwerk" $? 2; t "geen geheugenfouten in de poortwachter" "$(grep -cE 'ERROR|runtime error|overflow' $W/log2)" 0
 echo; echo "$G geslaagd, $F mislukt"; [ $F = 0 ]

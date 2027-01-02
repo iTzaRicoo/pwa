@@ -1,4 +1,4 @@
-# Toon op Afstand (PWA) – v4.0.0
+# Toon op Afstand (PWA) – v4.0.1
 
 Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon-pwa/app`, bereikbaar als `/pwa/`), en via Tailscale ook buitenshuis.
 
@@ -9,6 +9,13 @@ Webapp voor een rooted Toon 1 of Toon 2. Draait op de Toon zelf (`/mnt/data/toon
 > Deze repository bevat sinds 30 december 2026 de versie die echt in gebruik is (v3.7.0 en later). Wat hier eerder stond (v1.2.0) was verouderd en is bewaard in de branch `herstel/github-v1.2.0`.
 
 De app is een vast onderdeel van [Uitzicht voor Toon](https://github.com/iTzaRicoo/uitzicht-toon), maar werkt ook los.
+
+## Nieuw in 4.0.1
+
+- **Na een update zie je meteen de nieuwe app.** De Toon vertelt een browser niet hoe lang hij een bladzijde mag bewaren; daardoor kon een telefoon na een update nog dagen de oude app laten zien. De app vraagt het nu altijd na, en laadt zichzelf één keer opnieuw als op de Toon een andere versie staat (niet als je ergens mee bezig bent).
+- Lange titels lopen op een smalle telefoon niet meer over de terugpijl, en het teken voor kopiëren en voor aan/uit is overal te zien.
+
+Gebruik je 4.0.0 of ouder en zie je na het bijwerken nog de oude app? Veeg hem dan één keer helemaal weg en open hem opnieuw; daarna gaat het vanzelf.
 
 ## Nieuw in 4.0.0
 

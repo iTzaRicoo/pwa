@@ -1,9 +1,10 @@
-const C='toon-v15',S=['./','config.js','manifest.webmanifest','icon-192.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(S)).then(()=>self.skipWaiting())));
+const C='toon-v16',S=['./','config.js','manifest.webmanifest','icon-192.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(S.map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
 if(e.request.method!=='GET'||u.origin!==location.origin||/\/(api|happ_|hdrv_|hcb_|tsc\/|boilerstatus|cgi-bin)/.test(u.pathname)||/(version\.txt|update\.json|weather\.json|climate\.log|tpwa\.token|tile\.json)$/.test(u.pathname))return;
-e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request)))});
+// no-cache: altijd navragen. De Toon geeft geen bewaartermijn mee, dan mag een browser een oude pagina nog dagen gebruiken.
+e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request)))});
 // Meldingen van de Toon. De browser eist dat er altijd iets getoond wordt, ook als de inhoud niet te lezen is.
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
 const o={body:d.b||'Open de app om te kijken.',icon:'icon-192.png',badge:'icon-192.png',lang:'nl',tag:d.k||'toon',renotify:true,timestamp:(d.d||Date.now()/1e3)*1e3,data:{u:d.u||''}};
